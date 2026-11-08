@@ -3,7 +3,7 @@ export type Caption = {
   image_id: string
   content: string
   is_public: boolean
-  profile_id: string
+  profile_id: string | null
   humor_flavor_id?: number
 }
 

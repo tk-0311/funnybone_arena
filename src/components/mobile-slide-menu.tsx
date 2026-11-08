@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { X, Menu, Sparkles, TrendingUp, Heart, Image as ImageIcon } from "lucide-react";
+import { X, Menu, Sparkles, TrendingUp, Heart, Trophy, Image as ImageIcon } from "lucide-react";
 import { UserHeaderMenu } from "./user-header-menu";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -49,6 +49,7 @@ export default function MobileSlideMenu({
   };
 
   const navItems = [
+    { label: "Arena", href: "/arena", icon: Trophy },
     {
       label: "New",
       href: "/new",

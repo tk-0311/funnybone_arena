@@ -1,0 +1,227 @@
+<div id="arena-ritual-concept" class="viz-dotted-background">
+  <style>
+    #arena-ritual-concept { padding: 20px 10px; }
+    #arena-ritual-concept .ar-app { --ar-bg: light-dark(#fffdf9,#1d1b24); --ar-surface: light-dark(#f5f1fa,#292535); --ar-ink: light-dark(#292132,#f5eefb); --ar-muted: light-dark(#716678,#bdb0c8); --ar-line: light-dark(#e8e0ed,#40364c); --ar-purple: light-dark(#7350a5,#c2a2ed); --ar-on: light-dark(#ffffff,#251832); --ar-soft: light-dark(#eee5fa,#3a2a4d); color:var(--ar-ink); background:var(--ar-bg); border:1px solid var(--ar-line); border-radius:24px; max-width:640px; margin:auto; overflow:hidden; font-family: ui-sans-serif,system-ui,sans-serif; font-size:15px; line-height:1.5; box-shadow:0 16px 48px light-dark(#3523400b,#00000022); }
+    #arena-ritual-concept * { box-sizing:border-box; }
+    #arena-ritual-concept .ar-header { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; padding:18px 24px; border-bottom:1px solid var(--ar-line); }
+    #arena-ritual-concept .ar-brand { font-weight:700; letter-spacing:-.04em; font-size:20px; }
+    #arena-ritual-concept .ar-nav { display:flex; gap:14px; color:var(--ar-muted); font-size:12px; flex-wrap:wrap; }
+    #arena-ritual-concept .ar-nav strong { color:var(--ar-purple); font-weight:600; }
+    #arena-ritual-concept .ar-body { padding:30px; }
+    #arena-ritual-concept .ar-eyebrow { color:var(--ar-purple); font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; margin:0 0 12px; }
+    #arena-ritual-concept h2 { font-family:Georgia,serif; color:var(--ar-ink); font-size:34px; font-weight:400; line-height:1.15; margin:0 0 14px; letter-spacing:-.025em; }
+    #arena-ritual-concept p { margin:0 0 16px; }
+    #arena-ritual-concept .ar-muted { color:var(--ar-muted); }
+    #arena-ritual-concept .ar-small { font-size:12px; }
+    #arena-ritual-concept .ar-start { text-align:center; padding:24px 4px 14px; }
+    #arena-ritual-concept .ar-spark { display:flex; justify-content:center; gap:8px; margin:0 0 28px; }
+    #arena-ritual-concept .ar-spark span { display:grid; place-items:center; width:50px; height:62px; border-radius:14px; background:var(--ar-surface); font-size:30px; transform:rotate(-8deg); }
+    #arena-ritual-concept .ar-spark span:nth-child(2) { background:var(--ar-soft); transform:rotate(7deg) translateY(-7px); }
+    #arena-ritual-concept .ar-spark span:last-child { transform:rotate(-4deg); }
+    #arena-ritual-concept button { font:inherit; color:inherit; }
+    #arena-ritual-concept .ar-primary { border:0; background:var(--ar-purple); color:var(--ar-on); border-radius:12px; padding:13px 24px; font-weight:600; }
+    #arena-ritual-concept .ar-primary:hover { filter:brightness(1.08); }
+    #arena-ritual-concept .ar-start .ar-primary { margin:10px 0 18px; min-width:210px; }
+    #arena-ritual-concept .ar-meta { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; font-size:12px; color:var(--ar-muted); }
+    #arena-ritual-concept .ar-progress-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; font-size:12px; }
+    #arena-ritual-concept .ar-dots { display:flex; gap:5px; }
+    #arena-ritual-concept .ar-dots span { width:16px; height:5px; border-radius:4px; background:var(--ar-line); }
+    #arena-ritual-concept .ar-dots .ar-done { background:var(--ar-purple); }
+    #arena-ritual-concept .ar-stages { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:24px; color:var(--ar-muted); font-size:11px; text-align:center; }
+    #arena-ritual-concept .ar-stages span { padding:7px 2px; border-bottom:2px solid var(--ar-line); }
+    #arena-ritual-concept .ar-stages .ar-active { color:var(--ar-purple); border-bottom-color:var(--ar-purple); font-weight:600; }
+    #arena-ritual-concept .ar-question { font-family:Georgia,serif; font-size:25px; margin:20px 0 16px; }
+    #arena-ritual-concept .ar-scene { background:var(--ar-surface); min-height:148px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border-radius:10px; padding:12px; margin-bottom:16px; }
+    #arena-ritual-concept .ar-emoji { font-size:48px; line-height:1.2; }
+    #arena-ritual-concept .ar-scene-label { color:var(--ar-muted); font-size:12px; text-align:center; }
+    #arena-ritual-concept .ar-choices { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    #arena-ritual-concept .ar-choice { text-align:left; border:1px solid var(--ar-line); border-radius:16px; background:var(--ar-bg); padding:18px; min-height:110px; transition:background .18s,transform .18s,border-color .18s; }
+    #arena-ritual-concept button.ar-choice:hover { background:var(--ar-soft); border-color:var(--ar-purple); transform:translateY(-2px); }
+    #arena-ritual-concept .ar-caption { display:block; }
+    #arena-ritual-concept .ar-letter { color:var(--ar-purple); display:block; margin-bottom:8px; font-size:12px; font-weight:600; }
+    #arena-ritual-concept .ar-footnote { text-align:center; color:var(--ar-muted); font-size:12px; margin-top:16px; }
+    #arena-ritual-concept .ar-reveal-top { text-align:center; margin:4px 0 24px; }
+    #arena-ritual-concept .ar-reveal-top h2 { margin-top:10px; }
+    #arena-ritual-concept .ar-result { padding:20px 0; border-top:1px solid var(--ar-line); }
+    #arena-ritual-concept .ar-result-head { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+    #arena-ritual-concept .ar-result-head p { margin:0; }
+    #arena-ritual-concept h3 { font-family:Georgia,serif; font-size:23px; font-weight:400; margin:0 0 8px; color:var(--ar-ink); }
+    #arena-ritual-concept .ar-champion { padding:22px; background:var(--ar-soft); border-radius:18px; margin:20px 0 28px; }
+    #arena-ritual-concept .ar-champion .ar-scene { background:var(--ar-bg); }
+    #arena-ritual-concept .ar-community-label { display:flex; align-items:flex-start; gap:8px; min-width:0; }
+    #arena-ritual-concept .ar-community-label > span:first-child { flex-shrink:0; }
+    #arena-ritual-concept .ar-history { margin-top:24px; border-top:1px solid var(--ar-line); padding-top:18px; }
+    #arena-ritual-concept .ar-history summary { padding:10px 0; color:var(--ar-purple); }
+    #arena-ritual-concept .ar-history ol { margin:10px 0 0; padding-left:20px; }
+    #arena-ritual-concept .ar-history li { padding:10px 0; font-size:13px; }
+    #arena-ritual-concept .ar-history li p { margin:3px 0; }
+    #arena-ritual-concept .ar-row { margin:12px 0; }
+    #arena-ritual-concept .ar-row-label { display:flex; justify-content:space-between; gap:12px; margin-bottom:6px; font-size:13px; }
+    #arena-ritual-concept .ar-row-label > span:last-child { white-space:nowrap; font-variant-numeric:tabular-nums; }
+    #arena-ritual-concept .ar-track { height:7px; background:var(--ar-surface); border-radius:8px; overflow:hidden; }
+    #arena-ritual-concept .ar-bar { height:100%; background:var(--ar-line); border-radius:8px; transform-origin:left; animation:ar-grow .65s ease-out both; }
+    #arena-ritual-concept .ar-picked .ar-bar { background:var(--ar-purple); }
+    #arena-ritual-concept .ar-picked-tag { display:inline-block; color:var(--ar-purple); font-size:11px; font-weight:600; margin-left:5px; }
+    #arena-ritual-concept .ar-result-footer { margin:28px 0 0; background:var(--ar-soft); border-radius:16px; padding:20px; text-align:center; }
+    #arena-ritual-concept .ar-result-footer p { margin:0; }
+    #arena-ritual-concept .ar-preview-note { color:var(--ar-muted); text-align:center; font-size:11px; padding:12px 20px; border-top:1px solid var(--ar-line); }
+    #arena-ritual-concept .ar-enter { animation:ar-in .3s ease-out both; }
+    #arena-ritual-concept .ar-stacked .ar-choices { grid-template-columns:1fr; }
+    #arena-ritual-concept .ar-stacked .ar-choice { min-height:82px; }
+    #arena-ritual-concept .ar-review { display:block; margin:18px auto 0; border:0; padding:10px 16px; background:transparent; color:var(--ar-purple); font-size:12px; text-decoration:underline; }
+    @keyframes ar-in { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes ar-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+    @media(max-width:480px) { #arena-ritual-concept { padding:8px 0; } #arena-ritual-concept .ar-body { padding:24px 18px; } #arena-ritual-concept .ar-header { padding:15px 18px; } #arena-ritual-concept .ar-choices { grid-template-columns:1fr; } #arena-ritual-concept .ar-choice { min-height:82px; padding:14px 16px; } #arena-ritual-concept h2 { font-size:30px; } }
+  </style>
+  <section class="ar-app" aria-label="Caption Arena concept">
+    <header class="ar-header"><span class="ar-brand">funnybone.</span><div class="ar-nav"><span>Top 100</span><strong>Arena</strong><span>Favorites</span></div></header>
+    <main class="ar-body" aria-label="Daily Arena preview" aria-live="polite"></main>
+    <div class="ar-preview-note">Concept preview · illustrated placeholders · sample community results</div>
+  </section>
+  <script>
+    (() => {
+      const root = document.getElementById('arena-ritual-concept');
+      const app = root.querySelector('.ar-app');
+      const main = root.querySelector('main');
+      const concept = 'arena-two-stage-tournament-v3';
+      const photos = [
+        { id:'cat', emoji:'🐈 💻', scene:'A cat sitting at a laptop', captions:['This meeting could have been a nap.','I have nine lives and zero work-life balance.'] },
+        { id:'dog', emoji:'🐕 ☕', scene:'A dog staring at an empty coffee cup', captions:['Decaf? In this economy?','My emotional support human is running late.'] },
+        { id:'duck', emoji:'🦆 🌧️', scene:'A duck standing in the rain', captions:['Finally, weather that respects my skill set.','I dressed for the job I wanted. The job was puddles.'] },
+        { id:'frog', emoji:'🐸 🪷', scene:'A frog relaxing on a lily pad', captions:['Working remotely. Very remotely.','My five-year plan is this, but slightly sunnier.'] }
+      ];
+      // Illustrative provenance only; the concept has no generation or analytics backend.
+      const entries = photos.flatMap(photo => photo.captions.map((caption,index) => ({
+        id:photo.id+'-'+index, imageId:photo.id, emoji:photo.emoji, scene:photo.scene, caption,
+        modelVersion:'sample-model-'+(index+1), promptVersion:'sample-caption-prompt-v1'
+      })));
+      const entryById = new Map(entries.map(entry => [entry.id,entry]));
+      const sampleChampionCounts = [7,4,5,3,4,2,2,1];
+      const sampleCompletedCount = sampleChampionCounts.reduce((sum,n) => sum+n,0);
+      const blankState = () => ({ started:false, picks:[], flips:Array(7).fill(false) });
+      let state = blankState();
+      const design = { layout:'Side by side', radius:24 };
+
+      function matchAt(index,picks) {
+        if(index<4) return {
+          id:'quarterfinal-'+index, stage:'quarterfinal', type:'same_image',
+          label:'Quarterfinal '+(index+1)+' of 4', entryIds:[photos[index].id+'-0',photos[index].id+'-1']
+        };
+        if(index<6) {
+          const offset=(index-4)*2;
+          return {
+            id:'semifinal-'+(index-4), stage:'semifinal', type:'different_images',
+            label:'Semifinal '+(index-3)+' of 2', entryIds:[picks[offset],picks[offset+1]]
+          };
+        }
+        return { id:'final', stage:'final', type:'different_images', label:'The final', entryIds:[picks[4],picks[5]] };
+      }
+
+      function restore(snapshot) {
+        const saved = snapshot?.modelContent;
+        if(saved?.concept!==concept || !Array.isArray(saved.picks) || saved.picks.length>7) return;
+        if(!Array.isArray(saved.flips) || saved.flips.length!==7 || !saved.flips.every(v => typeof v==='boolean')) return;
+        for(let i=0;i<saved.picks.length;i++) {
+          if(!entryById.has(saved.picks[i]) || !matchAt(i,saved.picks).entryIds.includes(saved.picks[i])) return;
+        }
+        state = { started:Boolean(saved.started) || saved.picks.length>0, picks:[...saved.picks], flips:[...saved.flips] };
+      }
+      restore(window.openai?.widgetState);
+
+      function displayedEntries(match,index) {
+        return state.flips[index] ? [...match.entryIds].reverse() : [...match.entryIds];
+      }
+
+      function judgments() {
+        return state.picks.map((winner,index) => {
+          const match=matchAt(index,state.picks);
+          const shown=displayedEntries(match,index);
+          return {
+            matchupId:match.id, stage:match.stage, comparisonType:match.type,
+            displayedEntryIds:shown, chosenEntryId:winner,
+            rejectedEntryId:match.entryIds.find(id => id!==winner)
+          };
+        });
+      }
+
+      function save() {
+        if(window.openai?.setWidgetState) window.openai.setWidgetState({
+          modelContent:{ concept, ...state, judgments:judgments(), champion:state.picks.length===7 ? state.picks[6] : null },
+          privateContent:null
+        }).catch(() => {});
+      }
+
+      function bind(action, handler) { main.querySelectorAll('[data-action="'+action+'"]').forEach(el => el.addEventListener('click',handler)); }
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g,character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
+      }
+
+      function sceneContent(entry) {
+        return '<span class="ar-scene" role="img" aria-label="Illustrated placeholder: '+escapeHtml(entry.scene)+'"><span class="ar-emoji" aria-hidden="true">'+entry.emoji+'</span><span class="ar-scene-label">'+escapeHtml(entry.scene)+'</span></span>';
+      }
+
+      function stageProgress(index) {
+        const stage=index<4 ? 0 : index<6 ? 1 : 2;
+        return '<div class="ar-progress-head"><span class="ar-muted">Pick '+(index+1)+' of 7</span><div class="ar-dots" role="img" aria-label="'+index+' of 7 picks complete">'+Array.from({length:7},(_,j) => '<span class="'+(j<index?'ar-done':'')+'"></span>').join('')+'</div></div><div class="ar-stages">'+['Quarterfinals','Semifinals','Final'].map((label,j) => '<span class="'+(j===stage?'ar-active':'')+'"'+(j===stage?' aria-current="step"':'')+'>'+label+'</span>').join('')+'</div>';
+      }
+
+      function advance(index,entryId) {
+        if(state.picks.length!==index || index>=7) return;
+        if(!matchAt(index,state.picks).entryIds.includes(entryId)) return;
+        state.picks.push(entryId);
+        save();
+        render();
+        main.querySelector('h2')?.scrollIntoView({block:'nearest',behavior:'smooth'});
+        main.querySelector('[data-pick]')?.focus({preventScroll:true});
+      }
+
+      function renderMatch(index) {
+        const match=matchAt(index,state.picks);
+        const sameImage=match.type==='same_image';
+        const shown=displayedEntries(match,index);
+        const heading=sameImage ? 'Which caption makes you laugh more?' : index===6 ? 'Which one takes the crown?' : 'Which pair makes you laugh more?';
+        const note=sameImage ? 'One photo, two captions. Your pick advances.' : index===6 ? 'Two finalists. Crown your daily favorite.' : 'Your caption winners are back. Pick a pair to advance.';
+        main.innerHTML='<div class="ar-enter">'+stageProgress(index)+'<p class="ar-eyebrow">'+match.label+'</p><h2 class="ar-question">'+heading+'</h2><p class="ar-muted ar-small">'+note+'</p>'+(sameImage?sceneContent(entryById.get(shown[0])):'')+'<div class="ar-choices">'+shown.map((id,position) => {
+          const entry=entryById.get(id);
+          return '<button class="ar-choice cursor-interaction" type="button" data-pick="'+id+'"><span class="ar-letter">'+(position===0?'A':'B')+'</span>'+(!sameImage?sceneContent(entry):'')+'<span class="ar-caption">'+escapeHtml(entry.caption)+'</span></button>';
+        }).join('')+'</div><p class="ar-footnote">A or B. Follow your funny.<br>Community favorites reveal after the final.</p></div>';
+        main.querySelectorAll('[data-pick]').forEach(button => button.addEventListener('click',() => advance(index,button.dataset.pick)));
+      }
+
+      function renderResults() {
+        const champion=entryById.get(state.picks[6]);
+        const community=entries.map((entry,index) => ({entry,count:sampleChampionCounts[index]})).sort((a,b) => b.count-a.count);
+        main.innerHTML='<div class="ar-enter"><div class="ar-reveal-top"><p class="ar-eyebrow">Seven picks. One daily favorite.</p><h2>You found your funny.</h2><p class="ar-muted">Here’s the pair you crowned.</p></div><section class="ar-champion" aria-label="Your champion"><p class="ar-eyebrow">Your champion <span aria-hidden="true">👑</span></p>'+sceneContent(champion)+'<p>'+escapeHtml(champion.caption)+'</p></section><section class="ar-result" aria-label="Sample community champions"><h3>The crowd’s daily favorites</h3><p class="ar-small ar-muted">Sample results · '+sampleCompletedCount+' completed tournaments</p>'+community.map(({entry,count}) => {
+          const pct=Math.round(count/sampleCompletedCount*100);
+          const picked=entry.id===champion.id;
+          return '<div class="ar-row '+(picked?'ar-picked':'')+'"><div class="ar-row-label"><span class="ar-community-label"><span aria-hidden="true">'+entry.emoji+'</span><span>'+escapeHtml(entry.caption)+(picked?'<span class="ar-picked-tag">Your champion</span>':'')+'</span></span><span>'+pct+'% <span class="ar-muted">· '+count+'</span></span></div><div class="ar-track"><div class="ar-bar" style="width:'+pct+'%"></div></div></div>';
+        }).join('')+'<p class="ar-small ar-muted">How often each entry was crowned. Percentages are rounded.</p></section><details class="ar-history"><summary class="cursor-interaction">Your seven picks</summary><ol>'+state.picks.map((id,index) => {
+          const match=matchAt(index,state.picks);
+          const winner=entryById.get(id);
+          const other=entryById.get(match.entryIds.find(candidate => candidate!==id));
+          return '<li><span class="ar-small ar-muted">'+match.label+' · '+(match.type==='same_image'?'Same photo':'Different photos')+'</span><p>'+winner.emoji+' '+escapeHtml(winner.caption)+'</p><p class="ar-small ar-muted">Advanced over: '+escapeHtml(other.caption)+'</p></li>';
+        }).join('')+'</ol></details><div class="ar-result-footer"><p>That’s your little laugh break.</p><p class="ar-small ar-muted">A fresh bracket tomorrow · midnight New York time</p></div><button class="ar-review cursor-interaction" data-action="restart" type="button">Restart concept preview</button></div>';
+        bind('restart',() => { state=blankState(); save(); render(); });
+      }
+
+      function render() {
+        app.style.borderRadius=design.radius+'px';
+        app.classList.toggle('ar-stacked',design.layout==='Stacked');
+        if (!state.started) {
+          main.innerHTML='<div class="ar-start ar-enter"><p class="ar-eyebrow">Your daily Arena</p><div class="ar-spark" aria-hidden="true"><span>🐈</span><span>🐕</span><span>🦆</span><span>🐸</span></div><h2>A little laugh.<br>A daily favorite.</h2><p class="ar-muted">Four photos. Eight captions. One champion.<br>Pick a caption for each photo, then let your favorites face off.</p><button class="ar-primary cursor-interaction" data-action="start" type="button">Start today’s bracket →</button><div class="ar-meta"><span>7 quick picks</span><span aria-hidden="true">·</span><span>A fresh bracket every day</span></div></div>';
+          bind('start',() => { state={started:true,picks:[],flips:Array.from({length:7},() => Math.random()<0.5)}; save(); render(); });
+          return;
+        }
+        if(state.picks.length<7) renderMatch(state.picks.length);
+        else renderResults();
+      }
+      render();
+      window.addEventListener('openai:set_globals',event=>{if(event.detail?.globals?.widgetState){restore(event.detail.globals.widgetState);render();}});
+      if(globalThis.Tweak) {
+        const tweak=new Tweak({container:app,onChange:render});
+        tweak.addSelect(design,'layout',{label:'Choice layout',options:['Side by side','Stacked']});
+        tweak.addSlider(design,'radius',{label:'Outer corner radius',min:12,max:32,step:2,unit:'px'});
+      }
+    })();
+  </script>
+</div>

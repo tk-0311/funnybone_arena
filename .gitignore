@@ -21,6 +21,7 @@ sst-env.d.ts
 
 # Build Outputs
 .next/
+supabase/.temp/
 out/
 build
 dist
