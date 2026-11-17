@@ -32,8 +32,8 @@ export async function publishArenaDay(day: string, captionIds: string[]) {
         message:
           error.code === '23505'
             ? 'This day already has a bracket. Published brackets cannot be replaced.'
-            : error.message.includes('ARENA_MAINTAINER_REQUIRED')
-              ? 'This account needs Arena maintainer access.'
+            : error.message.includes('ARENA_SUPERADMIN_REQUIRED')
+              ? 'Arena management requires a superadmin account.'
               : 'Publication failed. Check that the content is still eligible, then retry.',
       }
     return { ok: true as const, roundId: String(data) }
@@ -54,7 +54,7 @@ export async function exportArenaPreferences() {
     } = await client.auth.getUser()
     if (!user || user.is_anonymous) return { ok: false as const, message: 'Sign in to export.' }
     const { data, error } = await client.rpc('arena_export_preferences', { p_round_id: null })
-    if (error) return { ok: false as const, message: 'Export requires Arena maintainer access.' }
+    if (error) return { ok: false as const, message: 'Export requires a superadmin account.' }
     return {
       ok: true as const,
       json: JSON.stringify(

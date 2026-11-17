@@ -12,7 +12,7 @@ export default async function Page() {
   const {
     data: { user },
   } = await client.auth.getUser()
-  let message = 'Sign in with your Arena maintainer account to review and publish daily brackets.'
+  let message = 'Sign in with a superadmin account to review and publish daily brackets.'
   if (user && !user.is_anonymous) {
     const { data, error } = await client.rpc('arena_content_candidates')
     if (!error) {
@@ -24,8 +24,8 @@ export default async function Page() {
       }
       if (candidates) return <ArenaManager candidates={candidates} today={arenaDay(new Date())} />
     } else
-      message = error.message.includes('ARENA_MAINTAINER_REQUIRED')
-        ? 'This account does not have Arena maintainer access yet.'
+      message = error.message.includes('ARENA_SUPERADMIN_REQUIRED')
+        ? 'Arena management requires a superadmin account.'
         : 'The content queue is unavailable. Please reload.'
   }
   return (

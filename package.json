@@ -9,7 +9,7 @@
     "build": "next build",
     "supabase:types": "node scripts/generate-supabase-types.mjs",
     "arena:curate": "node scripts/arena-curate.mjs",
-    "dev": "next dev --turbopack",
+    "dev": "node --max-http-header-size=65536 ./node_modules/next/dist/bin/next dev --turbopack",
     "lint": "eslint .",
     "start": "next start",
     "format": "prettier --write .",

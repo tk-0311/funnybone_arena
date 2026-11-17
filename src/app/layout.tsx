@@ -11,6 +11,7 @@ import { ThemeAwareLogo } from "@/components/theme-aware-logo";
 import ThemeToggle from "@/components/ThemeToggle";
 import { ThemeFavicon } from "@/components/theme-favicon";
 import { CaptionGenerationProvider } from "@/components/caption-generation-provider";
+import { ArenaTopPicksDock } from "@/components/arena/arena-top-picks-dock";
 
 import "./globals.css";
 
@@ -90,7 +91,7 @@ export default async function RootLayout({
           <ThemeFavicon />
           <main className="min-h-screen flex flex-col items-center">
             <div className="w-full flex flex-col gap-4">
-              <nav className="w-full flex justify-center border-b border-b-foreground/10 h-24">
+              <nav data-site-header className="w-full flex justify-center border-b border-b-foreground/10 h-24">
                 <div
                   className="w-full max-w-6xl flex justify-between items-center p-3
                                 px-5 text-sm"
@@ -112,7 +113,7 @@ export default async function RootLayout({
                   </div>
                 </div>
               </nav>
-              <div className="flex flex-col gap-8 w-full max-w-6xl mx-auto px-3">
+              <div data-arena-feed-shell className="flex flex-col gap-8 w-full max-w-6xl mx-auto px-3">
                 <CaptionGenerationProvider key={user?.id ?? 'signed-out'}>
                   {children}
                 </CaptionGenerationProvider>
@@ -262,6 +263,7 @@ export default async function RootLayout({
               </div>
             </footer>
           </main>
+          <ArenaTopPicksDock key={user?.id ?? 'signed-out'} viewerKey={user?.id ?? 'signed-out'} signedIn={Boolean(user && !user.is_anonymous)} />
           <Toaster />
         </ThemeProvider>
       </body>

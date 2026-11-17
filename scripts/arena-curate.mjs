@@ -15,7 +15,7 @@ if (
   days > 31
 ) {
   throw new Error(
-    'Usage: arena:curate --start YYYY-MM-DD [--days 7] [--publish]. Maintainer JWT on stdin.'
+    'Usage: arena:curate --start YYYY-MM-DD [--days 7] [--publish]. Superadmin JWT on stdin.'
   )
 }
 const parsedStart = new Date(`${start}T12:00:00Z`)
@@ -23,7 +23,7 @@ if (!Number.isFinite(parsedStart.getTime()) || parsedStart.toISOString().slice(0
   throw new Error('The start day must be a valid calendar date.')
 const jwt = readFileSync(0, 'utf8').trim()
 if (!jwt || jwt.split('.').length !== 3)
-  throw new Error('A logged-in maintainer user JWT is required on stdin.')
+  throw new Error('A logged-in superadmin user JWT is required on stdin.')
 const base = process.env.NEXT_PUBLIC_SUPABASE_URL
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 if (!base || !key) throw new Error('Configure the project URL and public key in .env.local.')
@@ -36,7 +36,7 @@ async function rpc(name, body) {
   })
   if (!response.ok)
     throw new Error(
-      `Arena operation failed (${response.status}). Check maintainer access and existing days.`
+      `Arena operation failed (${response.status}). Check superadmin access and existing days.`
     )
   return response.json()
 }

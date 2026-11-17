@@ -22,6 +22,16 @@ The applied schema is recorded in `supabase/migrations/20261107221924_arena_dail
 
 The project-scoped `supabase` MCP connection now verifies access to the correct target (PostgreSQL 17.11). Both Arena migrations were applied on November 7, 2026. The older connected-app Supabase plugin is a separate connection; do not use its other project. The pre-existing migration `20261020175057_funnybone_course_access` remains owned by the project's original setup and is not recreated here.
 
+### Superadmin management authorization — November 17, 2026
+
+`20261117165537_arena_superadmin_management.sql` replaces the private maintainer allowlist with the existing `public.profiles.is_superadmin` flag. It was applied to `kqamlprouxiccpdlzhnv` on November 17, 2026; its filename matches the hosted migration history. Deploy the updated application to show the new superadmin access messages.
+
+Management requires a signed-in, non-anonymous user whose own profile has `is_superadmin = true`. The content queue, publication and preference export RPCs enforce this in the database on every call. Changes to the profile flag take effect without refreshing the user's JWT. The migration drops `arena_private.maintainers` and its old authorization helper, leaving five private Arena tables. It does not promote any accounts or change the public RPC signatures.
+
+The existing own-profile policies allow authenticated profile updates, so the migration also adds a trigger preventing `anon` and `authenticated` callers from setting `is_superadmin` on insert or changing it on update. Ordinary profile fields remain editable. Trusted database administration can still manage the flag. The trigger function is an invoker in the private schema, with direct execution revoked.
+
+Verification: the migration upgrade and full Arena database regression passed on isolated PostgreSQL 14.22, including removal of the old allowlist without promoting former members, superadmin publication/curation/export, rejection of ordinary/anonymous/missing users, metadata spoofing, profile self-promotion attempts, normal profile edits, and immediate privilege revocation. Rollback-only authorization checks also passed on the selected hosted PostgreSQL 17.11 project without changing today's published round; no fixture accounts or profile changes remain. All 48 application tests and `npm run build` passed. Public RPC signatures are unchanged, so generated public database types did not change. Security advisors reported no new warnings; existing findings for `public.rls_auto_enable()` and leaked-password protection remain as documented below.
+
 `scripts/arena-db.test.sql` passed against the selected development database using random temporary Auth identities and SQL `authenticated` role/JWT-claim contexts. Every fixture change was rolled back; no test accounts, rounds or picks remain. This is a database permission/transaction test, not proof of real browser JWT sessions or concurrent-tab behavior. Run it before publishing today's bracket, or in isolation; it refuses to alter an existing daily round.
 
 Rollout status:
@@ -37,9 +47,9 @@ The earlier isolated Postgres 14 cluster remains stopped. Its bootstrap fixture 
 
 ## Curation
 
-The primary workflow is `/arena/manage`: sign in as a maintainer, review seven days of image/caption pairs, then publish. The page also downloads actual preference comparisons as JSON. Server actions use the existing cookie session and verify Auth; every management RPC checks the private maintainer allowlist. Future brackets are hidden from participants until opening time. A partial publication failure preserves successful days, and a duplicate day is rejected rather than replaced.
+The primary workflow is `/arena/manage`: sign in as a superadmin, review seven days of image/caption pairs, then publish. The page also downloads actual preference comparisons as JSON. Server actions use the existing cookie session and verify Auth; every management RPC checks the caller's `profiles.is_superadmin` flag. Future brackets are hidden from participants until opening time. A partial publication failure preserves successful days, and a duplicate day is rejected rather than replaced.
 
-`npm run arena:curate -- --start YYYY-MM-DD --days 7` prints a dry-run plan. `--publish` explicitly publishes the proposed rounds. The tool reads a logged-in maintainer JWT from stdin and never stores or prints it. Use a secret manager/stdin; never put a JWT in command-line arguments or commit it.
+`npm run arena:curate -- --start YYYY-MM-DD --days 7` prints a dry-run plan. `--publish` explicitly publishes the proposed rounds. The tool reads a logged-in superadmin JWT from stdin and never stores or prints it. Use a secret manager/stdin; never put a JWT in command-line arguments or commit it.
 
 The candidate RPC returns only eligible public/common-use images with at least two distinct public caption texts. The shared UI/CLI planner rotates images across the available pool, using four distinct images per day, with deterministic caption sampling. Small pools can repeat images on later days. Publication validates all eight captions and their same-image pairings, rejecting identical pair text. Caption text, image URL and image description are captured at publication. Cleared or changed captions/URLs make the bracket unavailable. Review content before publishing.
 
@@ -47,7 +57,7 @@ If a queue is empty, prepare another week. If published content becomes unavaila
 
 ## Research data
 
-`arena_export_preferences` is maintainer-only and contains actual direct comparisons, accepted timestamps, display order, internal participant IDs, completion state, chosen/rejected content and stored source references. It never manufactures a champion-versus-everyone ranking.
+`arena_export_preferences` requires superadmin access and contains actual direct comparisons, accepted timestamps, display order, internal participant IDs, completion state, chosen/rejected content and stored source references. It never manufactures a champion-versus-everyone ranking.
 
 Same-image comparisons and different-image comparisons remain separate. Accepted first-round choices can be useful even if the participant does not finish. The export honors current content visibility.
 
@@ -59,7 +69,57 @@ The live development copy has request, prompt-chain and humor-flavor IDs, but no
 
 November 7 verification: all 48 tests, targeted ESLint for new Arena files/scripts, and `npm run build` passed. Application/domain tests include all 128 paths, impossible advancement/display order, honest aggregate denominators, and deterministic seven-day curation across DST. Database regression and direct anonymous API checks passed. Seven actual daily rounds were published by the user and verified in the database. The user completed a real round and confirmed refresh/resume, the results reveal and a favorite retained after refresh; persisted choices, champion, events and the favorite row corroborate the real flow. A separate rolled-back save insert/read/isolation/delete test passed. No favorites schema change was needed. Concurrent-tab and mobile UI checks remain pending.
 
-Advisors: all six Arena tables have RLS and no raw application table grants. The three private tables without policies intentionally deny all direct access; their informational notices are expected. Other informational notices identify unused new indexes before real traffic. Pre-existing warnings concern the unrelated `public.rls_auto_enable()` executable grants and disabled leaked-password protection; existing public-table index/policy performance notices also predate Arena. No new Arena security warning was reported. See the [RLS policy notice](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy), [existing public definer warning](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable), and [password protection setting](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+Advisors: all five remaining Arena tables have RLS and no raw application table grants. The two private tables without policies intentionally deny all direct access; their informational notices are expected. Other informational notices identify unused new indexes before real traffic. Pre-existing warnings concern the unrelated `public.rls_auto_enable()` executable grants and disabled leaked-password protection; existing public-table index/policy performance notices also predate Arena. No new Arena security warning was reported. See the [RLS policy notice](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy), existing definer warnings for [anonymous](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable) and [authenticated](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) callers, and the [password protection setting](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+
+## Arena Top 3 discovery popup — November 17, 2026
+
+`ArenaTopPicksDock` is mounted once in the shared layout on meme/feed routes.
+It measures the existing feed's left gutter, uses a narrow dock where it fits,
+and collapses to an edge tab or mobile launcher elsewhere. The feed keeps its
+existing width and grid. Minimize state is stored per user for the browser
+session. Escape closes the panel; modal previews restore focus to the opened
+pick and support keyboard navigation through the existing dialog primitive.
+
+The read-only `arena_top_picks()` RPC was applied to `kqamlprouxiccpdlzhnv` as
+`20261117174024_arena_top_picks.sql`. It selects yesterday until the authenticated
+caller has completed today's official Arena, then selects today. Neither the
+day nor participant can be supplied by the client. The RPC returns up to three
+positive champion counts, tied ranks, and the full completed-Arena denominator.
+Draft/future rounds, raw attempts and other participants' identities are not
+exposed. Changed or withdrawn content produces an unavailable state. Signed-out
+and anonymous users cannot invoke the RPC.
+
+The popup refreshes when focused, while open, and at the server-provided New York
+midnight boundary. Loading, sign-in, no-results, unavailable and early-results
+states are explicit. Opening a pick shows its full photo/caption, rank, count,
+and share of completed Arenas. Favorites use the existing signed-in save/delete
+actions; their initial state is loaded only for the displayed caption IDs and
+current user. Copy link uses the app's current origin. No caption votes or like
+counts are changed by this discovery flow.
+
+Yesterday's figures are aggregates from a closed round with current content
+eligibility checks, not the immutable historical snapshots planned below.
+No model-generated/sample votes, new rounds, or completion records are created
+by the popup migration.
+
+Verification: all 54 application/domain tests, targeted popup ESLint and
+TypeScript checks passed. `bash scripts/test-arena-db.sh` creates a disposable
+PostgreSQL 14.22 cluster and runs the complete tournament and top-picks regression
+with all fixtures rolled back. It covers caller-specific completion gating,
+superadmin non-bypass, forged metadata, anonymity, raw-table isolation, ties,
+denominators, deterministic cutoff, zero-count/empty states, content withdrawal,
+and expiry timezone. Hosted PostgreSQL 17.11 confirms the RPC and authenticated
+execute grant, revoked anonymous execute, fixed private search path, and no raw
+attempt access. Security advisors show no new warnings. Public types were
+regenerated from the selected project's MCP output. Application deployment is
+separate from the applied database migration.
+
+The production build passes. The local development server is running on port
+3000. Its Node header limit is 64 KiB so cookies shared by the other localhost
+apps do not cause HTTP 431; a request with a synthetic 32 KiB cookie header
+returned HTTP 200. The real Chrome session also reached the ranking server
+action successfully. Chrome accessibility inspection timed out, so full visual,
+modal-interaction and mobile browser QA are not claimed as completed.
 
 ## Later iterations
 

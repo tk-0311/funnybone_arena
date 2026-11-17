@@ -16,8 +16,10 @@ begin
   end if;
   if not has_function_privilege('authenticated','public.arena_get_state(uuid)','execute')
     or has_function_privilege('anon','public.arena_get_state(uuid)','execute')
-    or has_function_privilege('authenticated','arena_private.require_maintainer()','execute')
-    or has_table_privilege('authenticated','arena_private.maintainers','insert') then
+    or has_function_privilege('authenticated','arena_private.require_superadmin()','execute')
+    or has_function_privilege('anon','arena_private.require_superadmin()','execute')
+    or to_regprocedure('arena_private.require_maintainer()') is not null
+    or to_regclass('arena_private.maintainers') is not null then
     raise exception 'Arena privilege boundary failed';
   end if;
   -- New random identities are visible only within this transaction.
@@ -27,7 +29,7 @@ begin
   -- Supabase's existing signup trigger supplies profiles on the hosted project.
   insert into public.profiles(id,created_by_user_id,modified_by_user_id)
     values(u1,u1,u1),(u2,u2,u2),(ua,ua,ua) on conflict(id) do nothing;
-  insert into arena_private.maintainers values(u1);
+  update public.profiles set is_superadmin=(id in (u1,ua)) where id in (u1,u2,ua);
   for n in 1..4 loop
     image:=gen_random_uuid(); fixture_images:=array_append(fixture_images,image);
     insert into public.images(id,url,image_description,is_public,is_common_use)
@@ -42,12 +44,39 @@ begin
   select sum(like_count) into before_likes from public.captions;
 
   perform set_config('request.jwt.claim.sub',u2::text,true);
+  -- User-controlled metadata cannot grant Arena management access.
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'user_metadata',jsonb_build_object('is_superadmin',true))::text,true);
   set local role authenticated;
   begin
-    perform public.arena_publish_round(day,fixture_captions);
-    raise exception 'Non-maintainer published a round';
+    update public.profiles set is_superadmin=true where id=u2;
+    raise exception 'User granted themselves superadmin via profile update';
   exception when insufficient_privilege then
-    if sqlerrm<>'ARENA_MAINTAINER_REQUIRED' then raise; end if;
+    if sqlerrm<>'SUPERADMIN_FLAG_WRITE_FORBIDDEN' then raise; end if;
+  end;
+  begin
+    insert into public.profiles(id,is_superadmin) values(u2,true);
+    raise exception 'User granted themselves superadmin via profile insert';
+  exception when insufficient_privilege then
+    if sqlerrm<>'SUPERADMIN_FLAG_WRITE_FORBIDDEN' then raise; end if;
+  end;
+  update public.profiles set modified_by_user_id=u2 where id=u2;
+  begin
+    perform public.arena_publish_round(day,fixture_captions);
+    raise exception 'Non-superadmin published a round';
+  exception when insufficient_privilege then
+    if sqlerrm<>'ARENA_SUPERADMIN_REQUIRED' then raise; end if;
+  end;
+  begin
+    perform public.arena_content_candidates();
+    raise exception 'Non-superadmin read the content queue';
+  exception when insufficient_privilege then
+    if sqlerrm<>'ARENA_SUPERADMIN_REQUIRED' then raise; end if;
+  end;
+  begin
+    perform public.arena_export_preferences();
+    raise exception 'Non-superadmin exported preferences';
+  exception when insufficient_privilege then
+    if sqlerrm<>'ARENA_SUPERADMIN_REQUIRED' then raise; end if;
   end;
   begin
     perform count(*) from arena_private.attempts;
@@ -55,6 +84,13 @@ begin
   exception when insufficient_privilege then null;
   end;
   perform set_config('request.jwt.claim.sub',ua::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',ua)::text,true);
+  begin
+    perform public.arena_content_candidates();
+    raise exception 'Anonymous superadmin read the content queue';
+  exception when insufficient_privilege then
+    if sqlerrm<>'ARENA_AUTH_REQUIRED' then raise; end if;
+  end;
   begin
     perform public.arena_get_state();
     raise exception 'Anonymous sign-in was accepted';
@@ -62,6 +98,13 @@ begin
     if sqlerrm<>'ARENA_AUTH_REQUIRED' then raise; end if;
   end;
   perform set_config('request.jwt.claim.sub','',true);
+  perform set_config('request.jwt.claims','{}',true);
+  begin
+    perform public.arena_content_candidates();
+    raise exception 'Missing identity read the content queue';
+  exception when insufficient_privilege then
+    if sqlerrm<>'ARENA_AUTH_REQUIRED' then raise; end if;
+  end;
   begin
     perform public.arena_get_state();
     raise exception 'Missing identity was accepted';
@@ -69,6 +112,8 @@ begin
     if sqlerrm<>'ARENA_AUTH_REQUIRED' then raise; end if;
   end;
   perform set_config('request.jwt.claim.sub',u1::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u1)::text,true);
+  perform public.arena_content_candidates();
   round_id:=public.arena_publish_round(day,fixture_captions);
   begin
     perform public.arena_publish_round(day,fixture_captions);
@@ -114,6 +159,7 @@ begin
   if jsonb_array_length(public.arena_export_preferences(round_id))<>7 then raise exception 'Export invented or lost comparisons'; end if;
 
   perform set_config('request.jwt.claim.sub',u2::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u2)::text,true);
   restored:=public.arena_get_state(round_id);
   if restored->'attempt'<>'null'::jsonb or restored->'community'<>'null'::jsonb then raise exception 'Other participant state leaked'; end if;
   begin
@@ -168,6 +214,37 @@ begin
     perform public.arena_submit_choice(round_id,2,other);
     raise exception 'Closed round accepted a new choice';
   exception when raise_exception then if sqlerrm<>'ARENA_ROUND_EXPIRED' then raise; end if; end;
+  reset role;
+  -- Privilege changes apply to the same JWT without a token refresh.
+  update public.profiles set is_superadmin=false where id=u1;
+  perform set_config('request.jwt.claim.sub',u1::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u1)::text,true);
+  set local role authenticated;
+  begin
+    perform public.arena_content_candidates();
+    raise exception 'Revoked superadmin read the content queue';
+  exception when insufficient_privilege then
+    if sqlerrm<>'ARENA_SUPERADMIN_REQUIRED' then raise; end if;
+  end;
+  begin
+    perform public.arena_publish_round(day+1,fixture_captions);
+    raise exception 'Revoked superadmin published a round';
+  exception when insufficient_privilege then
+    if sqlerrm<>'ARENA_SUPERADMIN_REQUIRED' then raise; end if;
+  end;
+  begin
+    perform public.arena_export_preferences();
+    raise exception 'Revoked superadmin exported preferences';
+  exception when insufficient_privilege then
+    if sqlerrm<>'ARENA_SUPERADMIN_REQUIRED' then raise; end if;
+  end;
+  reset role;
+  update public.profiles set is_superadmin=true where id=u2;
+  perform set_config('request.jwt.claim.sub',u2::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u2)::text,true);
+  set local role authenticated;
+  perform public.arena_content_candidates();
+  perform public.arena_export_preferences();
   reset role;
   if (select count(*) from public.caption_votes)<>before_votes
     or (select sum(like_count) from public.captions)<>before_likes then raise exception 'Arena changed existing votes'; end if;

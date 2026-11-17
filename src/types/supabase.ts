@@ -623,6 +623,106 @@ export type Database = {
           },
         ]
       }
+      llm_models: {
+        Row: {
+          created_by_user_id: string
+          created_datetime_utc: string
+          id: number
+          is_temperature_supported: boolean
+          llm_provider_id: number
+          modified_by_user_id: string
+          modified_datetime_utc: string
+          name: string
+          provider_model_id: string
+        }
+        Insert: {
+          created_by_user_id?: string
+          created_datetime_utc?: string
+          id?: number
+          is_temperature_supported?: boolean
+          llm_provider_id: number
+          modified_by_user_id?: string
+          modified_datetime_utc?: string
+          name: string
+          provider_model_id: string
+        }
+        Update: {
+          created_by_user_id?: string
+          created_datetime_utc?: string
+          id?: number
+          is_temperature_supported?: boolean
+          llm_provider_id?: number
+          modified_by_user_id?: string
+          modified_datetime_utc?: string
+          name?: string
+          provider_model_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "llm_models_created_by_user_id_fkey"
+            columns: ["created_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "llm_models_llm_provider_id_fkey"
+            columns: ["llm_provider_id"]
+            isOneToOne: false
+            referencedRelation: "llm_providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "llm_models_modified_by_user_id_fkey"
+            columns: ["modified_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      llm_providers: {
+        Row: {
+          created_by_user_id: string
+          created_datetime_utc: string
+          id: number
+          modified_by_user_id: string
+          modified_datetime_utc: string
+          name: string
+        }
+        Insert: {
+          created_by_user_id?: string
+          created_datetime_utc?: string
+          id?: number
+          modified_by_user_id?: string
+          modified_datetime_utc?: string
+          name: string
+        }
+        Update: {
+          created_by_user_id?: string
+          created_datetime_utc?: string
+          id?: number
+          modified_by_user_id?: string
+          modified_datetime_utc?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "llm_providers_created_by_user_id_fkey"
+            columns: ["created_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "llm_providers_modified_by_user_id_fkey"
+            columns: ["modified_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profile_dorm_mappings: {
         Row: {
           created_at: string | null
@@ -830,6 +930,7 @@ export type Database = {
         }
         Returns: Json
       }
+      arena_top_picks: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never

@@ -508,7 +508,7 @@ export default function PopularCaptionsPageClient({
       {visibleCaptions.length === 0 ? (
         <p className="text-center text-gray-400 mt-12 text-lg">No captions found.</p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div data-arena-grid className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {visibleCaptions.map((caption, index) => {
             // generate our thumbnail urls
             const info = parseImageUrl(caption.image_url);

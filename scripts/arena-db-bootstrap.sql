@@ -12,7 +12,13 @@ $$;
 grant usage on schema auth to authenticated,anon;
 grant execute on function auth.uid() to authenticated,anon;
 create table public.profiles(id uuid primary key references auth.users(id) on delete cascade,
-  created_by_user_id uuid,modified_by_user_id uuid);
+  created_by_user_id uuid,modified_by_user_id uuid,is_superadmin boolean not null default false);
+-- Match the hosted project's own-profile CRUD boundary for role-escalation tests.
+alter table public.profiles enable row level security;
+create policy own_profile_read on public.profiles for select to authenticated using (id=auth.uid());
+create policy own_profile_insert on public.profiles for insert to authenticated with check (id=auth.uid());
+create policy own_profile_update on public.profiles for update to authenticated using (id=auth.uid()) with check (id=auth.uid());
+grant select,insert,update on public.profiles to authenticated;
 create table public.images(id uuid primary key, url text, image_description text, is_public boolean, is_common_use boolean);
 create table public.captions(id uuid primary key, image_id uuid references public.images(id) on delete cascade,
   content text, is_public boolean, caption_request_id bigint, llm_prompt_chain_id bigint, humor_flavor_id bigint,

@@ -1,6 +1,23 @@
 # Caption Arena — implementation handoff
 
-Updated: November 7, 2026 (America/New_York).
+Updated: November 17, 2026 (America/New_York).
+
+The Arena Top 3 popup work saved before VS Code closed has been resumed. Its
+application implementation is in `src/components/arena/arena-top-picks-dock.tsx`
+and `arena-top-pick-preview.tsx`, with the approved mockup preserved at
+`work/arena-top-picks-popup.html`. The read-only, completion-gated ranking RPC is
+now applied as `20261117174024_arena_top_picks.sql` on the selected project, and
+public types are regenerated. Popup previews support favorites, copy link and
+previous/next picks. All 54 application tests, targeted lint/type checks and both
+isolated database regressions passed. See `docs/arena.md` for the contract and
+verification details; hosted application deployment remains separate. The
+production build passes and the local preview is running at
+`http://localhost:3000`. The development command now permits 64 KiB request
+headers to support localhost cookies shared with the other apps; an HTTP probe
+with a 32 KiB cookie returned 200. Chrome accessibility inspection timed out, so
+full visual/modal/mobile QA remains unverified.
+
+Arena management authorization now follows `public.profiles.is_superadmin = true` for signed-in, non-anonymous users. Migration `20261117165537_arena_superadmin_management.sql` was applied to the selected hosted project: it removes the separate maintainer table, updates all three management RPCs and prevents direct application callers from changing their own superadmin flag. Isolated database regression, rolled-back hosted authorization checks, all 48 application tests and the production build passed. Earlier references below to maintainer membership describe the November 7 rollout.
 
 ## Authoritative product direction
 

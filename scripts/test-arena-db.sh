@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Exercise Arena migrations in disposable Postgres, never the hosted database.
+set -euo pipefail
+arena_repo="$(cd "$(dirname "$0")/.." && pwd)"
+arena_pg_bin=/opt/homebrew/opt/postgresql@14/bin
+arena_tmp="$(mktemp -d "${TMPDIR:-/tmp}/arena-db-check.XXXXXX")"
+cleanup() {
+  "$arena_pg_bin/pg_ctl" -D "$arena_tmp/data" -m immediate stop >/dev/null 2>&1 || true
+  rm -rf -- "$arena_tmp"
+}
+trap cleanup EXIT
+"$arena_pg_bin/initdb" -D "$arena_tmp/data" -A trust --no-locale -U postgres >/dev/null
+"$arena_pg_bin/pg_ctl" -D "$arena_tmp/data" -l "$arena_tmp/postgres.log" \
+  -o "-F -k $arena_tmp -c listen_addresses=''" -w start >/dev/null || {
+    cat "$arena_tmp/postgres.log"
+    exit 1
+  }
+"$arena_pg_bin/createdb" -h "$arena_tmp" -U postgres arena_isolated_test
+arena_psql=("$arena_pg_bin/psql" -X -q -h "$arena_tmp" -U postgres -d arena_isolated_test -v ON_ERROR_STOP=1)
+"${arena_psql[@]}" -f "$arena_repo/scripts/arena-db-bootstrap.sql"
+for arena_migration in \
+  20261107221924_arena_daily_tournament.sql \
+  20261107223436_arena_reject_missing_content.sql \
+  20261117165537_arena_superadmin_management.sql \
+  20261117174024_arena_top_picks.sql; do
+  "${arena_psql[@]}" -f "$arena_repo/supabase/migrations/$arena_migration"
+done
+"${arena_psql[@]}" -f "$arena_repo/scripts/arena-db.test.sql"
+"${arena_psql[@]}" -f "$arena_repo/scripts/arena-top-picks-db.test.sql"
