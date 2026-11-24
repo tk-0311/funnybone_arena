@@ -1,0 +1,99 @@
+.bracket {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.round {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.matches {
+  display: grid;
+  flex: 1;
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 0;
+}
+
+.match {
+  position: relative;
+  width: 100%;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--background));
+}
+
+.contender {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  color: hsl(var(--muted-foreground));
+}
+
+.contender + .contender {
+  border-top: 1px solid hsl(var(--border));
+}
+
+.contender[data-selected='true'] {
+  color: hsl(var(--foreground));
+  background: hsl(var(--primary) / 0.1);
+}
+
+.check {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: hsl(var(--primary));
+}
+
+.round:not(:last-child) .match::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -13px;
+  width: 12px;
+  border-top: 1px solid hsl(var(--border));
+}
+
+.round:not(:first-child) .slot::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 25%;
+  bottom: 25%;
+  width: 12px;
+  border-left: 1px solid hsl(var(--border));
+  background: linear-gradient(hsl(var(--border)), hsl(var(--border)))
+    left center / 100% 1px no-repeat;
+}
+
+@media (max-width: 767px) {
+  .bracket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .matches {
+    gap: 10px;
+  }
+
+  .slot {
+    padding: 0;
+  }
+
+  .round .slot::before,
+  .round .match::after {
+    display: none;
+  }
+}

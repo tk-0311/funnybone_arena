@@ -97,8 +97,10 @@ actions; their initial state is loaded only for the displayed caption IDs and
 current user. Copy link uses the app's current origin. No caption votes or like
 counts are changed by this discovery flow.
 
-Yesterday's figures are aggregates from a closed round with current content
-eligibility checks, not the immutable historical snapshots planned below.
+This discovery popup's yesterday figures remain aggregates from a closed round
+with current content eligibility checks. Immutable historical snapshots are now
+provided separately by the integrated Favorites history described in
+[Favorites and Arena history](arena-history.md).
 No model-generated/sample votes, new rounds, or completion records are created
 by the popup migration.
 
@@ -123,6 +125,8 @@ modal-interaction and mobile browser QA are not claimed as completed.
 
 ## Later iterations
 
-Iteration 2: finalized yesterday recap, daily operation/recovery, history, streaks and badges.
+Iteration 2: Favorites now includes finalized recaps, history, streaks and badges;
+see [Favorites and Arena history](arena-history.md). Reliable daily publication,
+operation/recovery and the small-group usability checkpoint remain outstanding.
 
 Iteration 3: asynchronous friend comparison, optional reminders, pilot and refinement. Friend comparisons must account for different semifinal/final encounters; compare champions and actual overlapping matchups.

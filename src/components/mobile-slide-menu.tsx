@@ -61,7 +61,7 @@ export default function MobileSlideMenu({
       icon: TrendingUp,
     },
     {
-      label: "Favorites",
+      label: "My Activity",
       href: "/favorites",
       icon: Heart,
     },

@@ -1,6 +1,41 @@
 # Caption Arena — implementation handoff
 
-Updated: November 17, 2026 (America/New_York).
+Updated: November 24, 2026 (America/New_York).
+
+The collapsible “Your seven picks” section now renders the participant's saved tournament as
+four quarterfinals, two semifinals and a final, with selected contenders highlighted and connected
+rounds on desktop. Mobile stacks the rounds. `arena-picks-bracket.tsx` uses saved entry identities
+and choice positions; no new database writes. Build and all 63 application tests passed.
+
+Arena results now keep the original large personal champion and show the community entries
+underneath as centered three-column meme cards, with full photos, captions below, and the
+existing counts/progress bars. Incomplete rows center; narrow screens use two or one column.
+Implemented in `arena-client.tsx` and `arena-community-results.module.css`. Production build,
+63 application tests and targeted lint passed. This UI change has not been deployed.
+
+The approved combined Favorites/Arena page is now implemented on `/favorites`, with existing
+saved-caption search/carousel/sharing preserved. The new hub adds verified progress, a calendar,
+badges and Community Top 3 recaps with gold first centered, silver second left and bronze third
+right. Approved reference: `work/favorites-arena-integrated.html`. Migration
+`20261124094201_arena_favorites_history.sql` provides authenticated history/recap RPCs and private
+closed-day aggregate snapshots. Initial verification passed all 63 app tests, all three isolated
+database regressions and the production build. The migration is applied on the selected project,
+matching history is recorded, and public types are regenerated through the connected `hp final project`
+account. Signed-in desktop and 320px browser checks verified real completions, historical/live
+recaps, shared favorite add/remove and preview focus restoration; see `docs/arena-history.md`.
+No application deployment was performed. The separate older Supabase account remains unrelated;
+always select the connection that can access `kqamlprouxiccpdlzhnv`. The applied follow-up migration
+`20261124104402_arena_history_atomic_recap.sql` captures a fresh completion-verification cutoff
+after lock waits and makes content eligibility/payload serialization atomic. All four isolated
+database suites passed; the original implementation failed both targeted concurrency regressions.
+The follow-up was applied through `hp final project` MCP with unchanged public RPC signatures,
+function ACLs and snapshot RLS, and no new advisor warnings. Favorites refreshes now sequence
+verified account-bound saved snapshots before history/recap reads and guard pending save state.
+Final continuation verification also passed all 63 app tests, the production build and targeted
+lint (only the existing Favorites image warning), and local `/favorites` returned HTTP 200.
+Fresh interactive checks were unavailable because Chrome returned `cgWindowNotFound` and the
+browser host was unavailable; the signed-in desktop/mobile checks above are the earlier rollout
+verification. No application deployment occurred.
 
 The Arena Top 3 popup work saved before VS Code closed has been resumed. Its
 application implementation is in `src/components/arena/arena-top-picks-dock.tsx`
@@ -59,9 +94,9 @@ Completion requires a real published round, seven persisted validated picks, a d
 ## Iteration 2 — continuity and progress
 
 - [ ] Reliable daily publication, finalization and failure recovery.
-- [ ] Yesterday's finalized recap and completed history.
-- [ ] Current/best streaks and participation badges: first_round, three_day_streak, seven_day_streak, ten_rounds_completed.
-- [ ] Awards derive from verified daily completions, once per eligible day, using the canonical New York boundary. An unfinished current day keeps yesterday's streak alive until its deadline.
+- [x] Yesterday's finalized recap and completed history, integrated into Favorites on November 24.
+- [x] Current/best streaks and participation badges: first_round, three_day_streak, seven_day_streak, ten_rounds_completed.
+- [x] Awards derive from verified daily completions, once per eligible day, using the canonical New York boundary. An unfinished current day keeps yesterday's streak alive until its deadline.
 - [ ] Small-group usability checkpoint before adding the remaining return features.
 
 ## Iteration 3 — friends, reminders and evaluation

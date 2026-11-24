@@ -11,7 +11,7 @@ export default function NavigationMenu() {
   const navItems = [
     { label: "Top 100", href: "/" },
     { label: "Arena", href: "/arena" },
-    { label: "Favorites", href: "/favorites" },
+    { label: "My Activity", href: "/favorites" },
     { label: "Images", href: "/my-images" },
   ];
 

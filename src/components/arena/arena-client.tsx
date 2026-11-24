@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { Bookmark, Check, Crown, RefreshCw } from 'lucide-react'
+import { Bookmark, Crown, RefreshCw } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import {
   startArenaRound,
@@ -17,21 +17,27 @@ import type { ArenaActionResult, ArenaEntry, ArenaState } from '@/lib/arena/type
 import { toggleCaptionSave } from '@/utils/toggle-caption-save'
 import { useToast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button'
+import styles from './arena-community-results.module.css'
+import { ArenaPicksBracket } from './arena-picks-bracket'
 
 function ArenaPhoto({
   entry,
   onUnavailable,
   onLoaded,
+  compact = false,
 }: {
   entry: ArenaEntry
   onUnavailable?: () => void
   onLoaded?: () => void
+  compact?: boolean
 }) {
   const [failed, setFailed] = useState(false)
   return (
     <div
-      className={`mb-4 flex aspect-[3/2] w-full items-center justify-center
-      overflow-hidden rounded-2xl bg-muted/60`}
+      className={compact
+        ? 'flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-muted/60'
+        : `mb-4 flex aspect-[3/2] w-full items-center justify-center
+          overflow-hidden rounded-2xl bg-muted/60`}
     >
       {failed ? (
         <span className="p-5 text-center text-sm text-muted-foreground">
@@ -303,21 +309,22 @@ export function ArenaClient({
             {community.total < 10 ? 'Early results.' : ''}{' '}
             {expired ? 'Voting is closed.' : 'Today’s results are provisional.'}
           </p>
-          <div className="my-6 space-y-5">
+          <div className={styles.list}>
             {ranked.map((row) => {
               const entry = state.entries.find((entry) => entry.id === row.entryId)!
               const mine = row.entryId === champion.id
               return (
-                <div key={row.entryId}>
-                  <div className="mb-2 flex items-start justify-between gap-4 text-sm">
-                    <span>
+                <article key={row.entryId} className={styles.item}>
+                  <div className="overflow-hidden rounded-lg border bg-card">
+                    <ArenaPhoto key={`${entry.id}-${revision}`} entry={entry} compact />
+                    <p className="p-3 text-center text-sm font-medium leading-relaxed">
                       {entry.caption}
-                      {mine && (
-                        <span className="ml-2 inline-block text-xs font-medium text-primary">
-                          Your champion
-                        </span>
-                      )}
-                    </span>
+                    </p>
+                  </div>
+                  <div
+                    className="mb-2 mt-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="text-muted-foreground">Champion picks</span>
                     <span className="shrink-0 tabular-nums">
                       {percentage(row.count, community.total)}%{' '}
                       <span className="text-muted-foreground">· {row.count}</span>
@@ -332,7 +339,12 @@ export function ArenaClient({
                         ${mine ? 'bg-primary' : 'bg-muted-foreground/40'}`}
                     />
                   </div>
-                </div>
+                  {mine && (
+                    <p className="mt-2 text-center text-xs font-medium text-primary">
+                      Your champion
+                    </p>
+                  )}
+                </article>
               )
             })}
           </div>
@@ -349,39 +361,7 @@ export function ArenaClient({
             .
           </p>
         </section>
-        <details className="mt-7 border-t pt-4">
-          <summary className="cursor-pointer py-2 text-sm text-primary">Your seven picks</summary>
-          <ol className="mt-3 space-y-4">
-            {attempt.choices.map((choice) => {
-              const selected = state.entries.find((entry) => entry.id === choice.selectedEntryId)!
-              const other = state.entries.find(
-                (entry) =>
-                  entry.id === (choice.entryA === selected.id ? choice.entryB : choice.entryA)
-              )!
-              const label =
-                choice.position <= 4
-                  ? `Quarterfinal ${choice.position}`
-                  : choice.position <= 6
-                    ? `Semifinal ${choice.position - 4}`
-                    : 'Final'
-              return (
-                <li key={choice.position} className="text-sm">
-                  <p className="mb-1 text-xs text-muted-foreground">
-                    {label} ·{' '}
-                    {choice.comparisonType === 'same_image' ? 'Same photo' : 'Different photos'}
-                  </p>
-                  <p className="flex gap-2">
-                    <Check className="mt-1 h-3 w-3 shrink-0 text-primary" />
-                    {selected.caption}
-                  </p>
-                  <p className="mt-1 pl-5 text-xs text-muted-foreground">
-                    Advanced over: {other.caption}
-                  </p>
-                </li>
-              )
-            })}
-          </ol>
-        </details>
+        <ArenaPicksBracket entries={state.entries} choices={attempt.choices} />
         <div className="mt-8 rounded-2xl bg-muted/60 p-5 text-center">
           <p>That’s your little laugh break.</p>
           <p className="mt-1 text-sm text-muted-foreground">

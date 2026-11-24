@@ -911,8 +911,10 @@ export type Database = {
     }
     Functions: {
       arena_content_candidates: { Args: never; Returns: Json }
+      arena_day_recap: { Args: { p_day: string }; Returns: Json }
       arena_export_preferences: { Args: { p_round_id?: string }; Returns: Json }
       arena_get_state: { Args: { p_round_id?: string }; Returns: Json }
+      arena_history: { Args: { p_month?: string }; Returns: Json }
       arena_publish_round: {
         Args: { p_caption_ids: string[]; p_day: string }
         Returns: string
