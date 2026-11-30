@@ -17,6 +17,7 @@ import { deleteSaveAction, insertSaveAction } from '@/app/actions/captions'
 import { useToast } from '@/hooks/use-toast'
 import type { ArenaTopPick } from '@/lib/arena/top-picks'
 import { percentage } from '@/lib/arena/tournament'
+import { notifyCaptionSaveChanged, subscribeCaptionSaveChanges } from '@/lib/caption-save-events'
 
 export function ArenaTopPickPreview({
   entries,
@@ -50,6 +51,20 @@ export function ArenaTopPickPreview({
   const [saveRevision, setSaveRevision] = useState(0)
   const savingRef = useRef(false)
   const { toast } = useToast()
+
+  useEffect(() => {
+    const relevantIds = new Set(captionKey.split(',').filter(Boolean))
+    return subscribeCaptionSaveChanges(({ captionId, saved: nextSaved }) => {
+      if (!relevantIds.has(captionId)) return
+      setSaved((previous) => {
+        if (!previous) return previous
+        const next = new Set(previous)
+        if (nextSaved) next.add(captionId)
+        else next.delete(captionId)
+        return next
+      })
+    })
+  }, [captionKey])
 
   useEffect(() => {
     if (!open) return
@@ -87,6 +102,7 @@ export function ArenaTopPickPreview({
         else next.add(captionId)
         return next
       })
+      notifyCaptionSaveChanged({ captionId, saved: !wasSaved })
       toast({ title: wasSaved ? 'Removed from favorites' : 'Saved to favorites' })
     } catch {
       toast({
@@ -227,8 +243,10 @@ export function ArenaTopPickPreview({
 function PreviewPhoto({ entry }: { entry: ArenaTopPick }) {
   const [failed, setFailed] = useState(false)
   return (
-    <div className={`flex min-h-40 items-center justify-center
-      overflow-hidden rounded-lg bg-muted/50`}>
+    <div
+      className={`flex min-h-40 items-center justify-center
+      overflow-hidden rounded-lg bg-muted/50`}
+    >
       {failed ? (
         <p className="p-8 text-sm text-muted-foreground" role="status">
           This photo couldn’t be loaded.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { fetchPopularCaptionsAction } from "@/app/actions/captions/fetch-popular-captions-action";
 import {
   toggleCaptionVoteAction,
@@ -28,6 +28,9 @@ import { BrandImage } from "@/components/brand-image";
 import { CaptionModal } from "@/components/ui/caption-modal";
 import { BookmarkButton } from "@/components/ui/bookmark-button";
 import { Top100CaptionImage } from "@/components/top-100-caption-image";
+
+import { ArenaYesterdayResults } from "@/components/arena/arena-yesterday-results";
+import { notifyCaptionSaveChanged, subscribeCaptionSaveChanges } from "@/lib/caption-save-events";
 
 // functions to load in our pregenrated thumbnails
 const THUMBNAIL_SIZES = [320, 480, 640, 750, 828, 1080, 1200, 1920, 2048, 3840] as const;
@@ -80,6 +83,22 @@ export default function PopularCaptionsPage() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [savedCaptions, setSavedCaptions] = useState<string[]>([]);
+  const viewerIdRef = useRef<string | null>(null);
+  const confirmedSaveChanges = useRef(new Map<string, boolean>());
+  const applyConfirmedSaves = useCallback((ids: string[]) => {
+    const next = new Set(ids);
+    for (const [captionId, saved] of confirmedSaveChanges.current) {
+      if (saved) next.add(captionId);
+      else next.delete(captionId);
+    }
+    return [...next];
+  }, []);
+
+  useEffect(() => subscribeCaptionSaveChanges(({ captionId, saved }) => {
+    if (!isAuthenticated) return;
+    confirmedSaveChanges.current.set(captionId, saved);
+    setSavedCaptions((previous) => applyConfirmedSaves(previous));
+  }), [isAuthenticated, applyConfirmedSaves]);
 
   const [filter, setFilter] = useState<"all" | "year" | "past30" | "week">("week");
 
@@ -89,6 +108,12 @@ export default function PopularCaptionsPage() {
       try {
         const captions = await fetchPopularCaptionsAction(100, filter);
         const auth = await checkAuthStatusAction();
+        const viewerId = auth.isAuthenticated && !auth.isAnonymous ? auth.userId : null;
+        if (viewerIdRef.current !== viewerId) {
+          viewerIdRef.current = viewerId;
+          confirmedSaveChanges.current.clear();
+          setSavedCaptions([]);
+        }
         setIsAuthenticated(auth.isAuthenticated && !auth.isAnonymous);
         setPopularCaptions(captions);
 
@@ -96,10 +121,12 @@ export default function PopularCaptionsPage() {
         if (auth.isAuthenticated && !auth.isAnonymous && captions.length > 0) {
           const captionIds = captions.map((c) => c.id);
           const votes = await fetchUserCaptionVotesAction(captionIds);
+          if (viewerIdRef.current !== viewerId) return;
           console.log("Fetched user votes:", votes); // Debug log
           setUserVotes(votes);
           const saved = await fetchSavedCaptionsAction();
-          setSavedCaptions(saved.map((caption) => caption.id));
+          if (viewerIdRef.current !== viewerId) return;
+          setSavedCaptions(applyConfirmedSaves(saved.map((caption) => caption.id)));
         } else {
           // Clear votes if not authenticated
           setUserVotes({});
@@ -117,7 +144,7 @@ export default function PopularCaptionsPage() {
     };
 
     fetchData();
-  }, [toast, filter]);
+  }, [toast, filter, applyConfirmedSaves]);
 
   const handleVote = async (captionId: string, voteValue: 1 | -1) => {
     if (!isAuthenticated) {
@@ -200,6 +227,7 @@ export default function PopularCaptionsPage() {
 
     const originalState = savedCaptions;
     const isSaved = savedCaptions.includes(captionId);
+    const viewerId = viewerIdRef.current;
 
     try {
       if (isSaved) {
@@ -209,9 +237,12 @@ export default function PopularCaptionsPage() {
         setSavedCaptions((prev) => [...prev, captionId]);
         await insertSaveAction(captionId);
       }
+      if (viewerIdRef.current === viewerId)
+        notifyCaptionSaveChanged({ captionId, saved: !isSaved });
     } catch (error) {
+      if (viewerIdRef.current !== viewerId) return;
       console.error("Error saving/unsaving caption:", error);
-      setSavedCaptions(originalState);
+      setSavedCaptions(applyConfirmedSaves(originalState));
       toast({
         title: "Error",
         description: "Failed to update favorite.",
@@ -273,6 +304,8 @@ export default function PopularCaptionsPage() {
 
   if (isLoading) {
     return (
+      <>
+      <ArenaYesterdayResults />
       <div className="container mx-auto px-4">
         <div
           className="flex justify-center mb-8 relative"
@@ -308,10 +341,13 @@ export default function PopularCaptionsPage() {
         </div>
         <CaptionGridSkeleton count={8} />
       </div>
+      </>
     );
   }
 
   return (
+    <>
+    <ArenaYesterdayResults />
     <div className="container mx-auto px-1 py-1">
       {/* Mobile-only Get Crackd Box */}
       <div className="block sm:hidden w-full mb-8">
@@ -435,7 +471,8 @@ export default function PopularCaptionsPage() {
       {visibleCaptions.length === 0 ? (
         <p className="text-center text-gray-400 mt-12 text-lg">No captions found.</p>
       ) : (
-        <div data-arena-grid className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div data-arena-grid
+          className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {visibleCaptions.map((caption, index) => {
             // generate our thumbnail urls
             const info = parseImageUrl(caption.image_url);
@@ -640,5 +677,6 @@ export default function PopularCaptionsPage() {
         }}
       />
     </div>
+    </>
   );
 }

@@ -2,6 +2,18 @@
 
 Updated: November 24, 2026 (America/New_York).
 
+The home and Top 100 feeds now have a permanent Yesterday's Arena section, including the period
+filters and legacy `/top-100` page. It remains visible through feed loading/filter changes and
+always selects the previous New York day, even after today's completion. The new
+`fetchYesterdayArenaRecap()` action reuses existing authenticated RPCs with a bounded midnight
+retry; no database migration is needed. The section refreshes on focus/visibility and New York
+midnight, has explicit auth/loading/empty/unpublished/unavailable states, and reuses the shared
+eight-entry preview plus favorite-save events. The old floating dock is excluded on home/Top 100
+and retained on other supported meme pages. All 69 application tests, types and targeted lint
+passed, as did the production build. Signed-in local browser verification confirmed the permanent
+section above the original filters and the honest November 23 unpublished-day state, with no home
+floating dock. Further browser interactions were interrupted by Chrome activity. No deployment occurred.
+
 The collapsible “Your seven picks” section now renders the participant's saved tournament as
 four quarterfinals, two semifinals and a final, with selected contenders highlighted and connected
 rounds on desktop. Mobile stacks the rounds. `arena-picks-bracket.tsx` uses saved entry identities

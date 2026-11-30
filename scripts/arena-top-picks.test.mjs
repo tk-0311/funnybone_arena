@@ -132,11 +132,8 @@ test('New York midnight and DST boundaries determine the selected day', () => {
   assert.throws(() => parseArenaTopPicks({ ...fall, expiresAt: '2026-11-02T04:00:00Z' }))
 })
 
-test('the dock appears on meme routes and stays out of Arena, auth and creation flows', () => {
+test('the dock stays off permanent recap pages, Arena, auth and creation flows', () => {
   for (const route of [
-    '/',
-    '/top-100',
-    '/top-100/past-week',
     '/favorites',
     '/my-images',
     `/caption/${id(1)}`,
@@ -145,6 +142,12 @@ test('the dock appears on meme routes and stays out of Arena, auth and creation 
   ])
     assert.equal(isArenaDockPath(route), true, route)
   for (const route of [
+    '/',
+    '/top-100',
+    '/top-100/past-week',
+    '/top-100/past-month',
+    '/top-100/past-year',
+    '/top-100/all-time',
     '/arena',
     '/arena/manage',
     `/arena/${id(1)}/results`,

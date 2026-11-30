@@ -29,7 +29,8 @@ export async function fetchArenaTopPickSavedState(
 ): Promise<{ ok: true; savedCaptionIds: string[] } | { ok: false }> {
   if (
     !Array.isArray(captionIds) ||
-    captionIds.length > 3 ||
+    // A daily bracket has eight entries; cutoff ties can expose every one of them.
+    captionIds.length > 8 ||
     captionIds.some((id) => typeof id !== 'string' || !UUID_PATTERN.test(id))
   ) {
     return { ok: false }

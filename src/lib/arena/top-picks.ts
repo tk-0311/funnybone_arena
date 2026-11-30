@@ -117,9 +117,7 @@ export function parseArenaTopPicks(value: unknown): ArenaTopPicks {
 
 export function isArenaDockPath(pathname: string) {
   return (
-    pathname === '/' ||
-    ['/top-100', '/favorites', '/my-images'].includes(pathname) ||
-    /^\/top-100\/(past-week|past-month|past-year|all-time)\/?$/.test(pathname) ||
+    ['/favorites', '/my-images'].includes(pathname) ||
     /^\/(caption|caption-job)\/[^/]+\/?$/.test(pathname) ||
     /^\/image\/[^/]+\/captions\/?$/.test(pathname)
   )

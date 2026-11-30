@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchPopularCaptionsAction } from "@/app/actions/captions/fetch-popular-captions-action";
 import {
   toggleCaptionVoteAction,
@@ -29,6 +29,8 @@ import {
 import { CaptionModal } from "@/components/ui/caption-modal";
 import { BookmarkButton } from "@/components/ui/bookmark-button";
 import { Top100CaptionImage } from "@/components/top-100-caption-image";
+
+import { notifyCaptionSaveChanged, subscribeCaptionSaveChanges } from "@/lib/caption-save-events";
 
 // functions to load in our pregenrated thumbnails
 const THUMBNAIL_SIZES = [320, 480, 640, 750, 828, 1080, 1200, 1920, 2048, 3840] as const;
@@ -78,6 +80,7 @@ interface PopularCaptionsPageClientProps {
   initialCaptions?: PopularCaption[];
   initialUserVotes?: Record<string, 1 | -1 | null>;
   initialIsAuthenticated?: boolean;
+  initialViewerId?: string | null;
 }
 
 const filterOptions: Array<{ key: PopularCaptionsFilter; label: string }> = [
@@ -96,6 +99,7 @@ export default function PopularCaptionsPageClient({
   initialCaptions = [],
   initialUserVotes = {},
   initialIsAuthenticated = false,
+  initialViewerId = null,
 }: PopularCaptionsPageClientProps) {
   const [popularCaptions, setPopularCaptions] = useState<PopularCaption[]>(initialCaptions);
   const [userVotes, setUserVotes] = useState<Record<string, 1 | -1 | null>>(initialUserVotes);
@@ -111,6 +115,22 @@ export default function PopularCaptionsPageClient({
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [savedCaptions, setSavedCaptions] = useState<string[]>([]);
   const isFirstLoad = useRef(true);
+  const viewerIdRef = useRef<string | null>(initialViewerId);
+  const confirmedSaveChanges = useRef(new Map<string, boolean>());
+  const applyConfirmedSaves = useCallback((ids: string[]) => {
+    const next = new Set(ids);
+    for (const [captionId, saved] of confirmedSaveChanges.current) {
+      if (saved) next.add(captionId);
+      else next.delete(captionId);
+    }
+    return [...next];
+  }, []);
+
+  useEffect(() => subscribeCaptionSaveChanges(({ captionId, saved }) => {
+    if (!isAuthenticated) return;
+    confirmedSaveChanges.current.set(captionId, saved);
+    setSavedCaptions((previous) => applyConfirmedSaves(previous));
+  }), [isAuthenticated, applyConfirmedSaves]);
 
   const [filter, setFilter] = useState<PopularCaptionsFilter>(initialFilter);
   const filterHrefs: Partial<Record<PopularCaptionsFilter, string>> = {
@@ -131,6 +151,12 @@ export default function PopularCaptionsPageClient({
         setIsLoading(true);
         const captions = await fetchPopularCaptionsAction(100, filter);
         const auth = await checkAuthStatusAction();
+        const viewerId = auth.isAuthenticated && !auth.isAnonymous ? auth.userId : null;
+        if (viewerIdRef.current !== viewerId) {
+          viewerIdRef.current = viewerId;
+          confirmedSaveChanges.current.clear();
+          setSavedCaptions([]);
+        }
         setIsAuthenticated(auth.isAuthenticated && !auth.isAnonymous);
         setPopularCaptions(captions);
 
@@ -138,10 +164,12 @@ export default function PopularCaptionsPageClient({
         if (auth.isAuthenticated && !auth.isAnonymous && captions.length > 0) {
           const captionIds = captions.map((c) => c.id);
           const votes = await fetchUserCaptionVotesAction(captionIds);
+          if (viewerIdRef.current !== viewerId) return;
           console.log("Fetched user votes:", votes); // Debug log
           setUserVotes(votes);
           const saved = await fetchSavedCaptionsAction();
-          setSavedCaptions(saved.map((caption) => caption.id));
+          if (viewerIdRef.current !== viewerId) return;
+          setSavedCaptions(applyConfirmedSaves(saved.map((caption) => caption.id)));
         } else {
           // Clear votes if not authenticated
           setUserVotes({});
@@ -159,26 +187,31 @@ export default function PopularCaptionsPageClient({
     };
 
     fetchData();
-  }, [toast, filter]);
+  }, [toast, filter, applyConfirmedSaves]);
 
   useEffect(() => {
     const fetchSavedCaptions = async () => {
       if (!isAuthenticated) {
+        viewerIdRef.current = null;
+        confirmedSaveChanges.current.clear();
         setSavedCaptions([]);
         return;
       }
 
+      const viewerId = viewerIdRef.current;
       try {
         const saved = await fetchSavedCaptionsAction();
-        setSavedCaptions(saved.map((caption) => caption.id));
+        if (viewerIdRef.current !== viewerId) return;
+        setSavedCaptions(applyConfirmedSaves(saved.map((caption) => caption.id)));
       } catch (error) {
+        if (viewerIdRef.current !== viewerId) return;
         console.error("Error fetching saved captions:", error);
-        setSavedCaptions([]);
+        setSavedCaptions(applyConfirmedSaves([]));
       }
     };
 
     fetchSavedCaptions();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, applyConfirmedSaves]);
 
   const handleVote = async (captionId: string, voteValue: 1 | -1) => {
     if (!isAuthenticated) {
@@ -261,6 +294,7 @@ export default function PopularCaptionsPageClient({
 
     const originalState = savedCaptions;
     const isSaved = savedCaptions.includes(captionId);
+    const viewerId = viewerIdRef.current;
 
     try {
       if (isSaved) {
@@ -270,9 +304,12 @@ export default function PopularCaptionsPageClient({
         setSavedCaptions((prev) => [...prev, captionId]);
         await insertSaveAction(captionId);
       }
+      if (viewerIdRef.current === viewerId)
+        notifyCaptionSaveChanged({ captionId, saved: !isSaved });
     } catch (error) {
+      if (viewerIdRef.current !== viewerId) return;
       console.error("Error saving/unsaving caption:", error);
-      setSavedCaptions(originalState);
+      setSavedCaptions(applyConfirmedSaves(originalState));
       toast({
         title: "Error",
         description: "Failed to update favorite.",
@@ -508,7 +545,8 @@ export default function PopularCaptionsPageClient({
       {visibleCaptions.length === 0 ? (
         <p className="text-center text-gray-400 mt-12 text-lg">No captions found.</p>
       ) : (
-        <div data-arena-grid className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div data-arena-grid
+          className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {visibleCaptions.map((caption, index) => {
             // generate our thumbnail urls
             const info = parseImageUrl(caption.image_url);

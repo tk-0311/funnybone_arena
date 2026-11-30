@@ -52,6 +52,27 @@ older overlapping loads, account changes reset the history hub, and pending/unkn
 keeps save actions disabled until the collection is confirmed. History and recap reads wait for
 that parent refresh, so returning to the tab refreshes the collection before its Arena data.
 
+## Permanent Yesterday's Arena on the home feed
+
+`ArenaYesterdayResults` adds an always-present recap section above the home and Top 100 feeds,
+including the period-filter routes and legacy `/top-100` page. It is separate from the feed's
+client loading/filter branches. The older floating dock is excluded on these routes and remains
+available on the other supported meme pages.
+
+`fetchYesterdayArenaRecap()` reuses the existing authenticated history/recap RPCs without a new
+database migration. It derives yesterday from the validated database New York day and checks
+it remains yesterday relative to the recap's returned server day, retrying once across midnight.
+Completing today's Arena never switches this section to today's results. Focus/visibility and
+the server-provided New York midnight boundary refresh the section and close stale previews.
+
+The section has explicit loading, sign-in, failed/retry, unpublished-day, zero-completion and
+unavailable-content states. Ready results show all positive entries within ranks 1–3, including
+ties, with the personal champion available from the expanded recap. The shared preview accepts
+up to eight entries, supports favorites/copy link/navigation, and notifies other mounted caption
+views after successful saves through `src/lib/caption-save-events.ts`.
+Confirmed per-caption save changes are merged over pending feed snapshots, so an older saved-state
+read cannot undo an acknowledged save. Focus and midnight refreshes invalidate older recap requests.
+
 ## Verification and rollout
 
 November 24, 2026: all 63 application tests passed, including nine history/date/validation tests.
@@ -86,6 +107,13 @@ targeted lint with zero errors and only the existing Favorites `<img>` warning. 
 `/favorites` HTTP probe returned 200. Fresh interactive browser verification was unavailable:
 Chrome returned `cgWindowNotFound` and the browser host was unavailable. The signed-in desktop
 and mobile checks above remain the earlier rollout verification.
+
+The permanent home Yesterday's Arena addition passed all 69 application tests, type checks,
+targeted lint and the production build. Signed-in local browser inspection confirmed the section
+above the original filters, no duplicate floating dock, and the real November 23 unpublished-day
+state. Further filter/preview browser interactions were interrupted by Chrome activity. Live podium
+and preview checks for this addition are not claimed because yesterday has no published round;
+rank/tie contracts remain covered by existing domain/database tests. No deployment occurred.
 
 Security advisors report no new warning. The snapshot table intentionally denies direct access,
 so its [RLS-without-policy information notice](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy)
