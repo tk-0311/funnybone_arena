@@ -2,6 +2,9 @@
 
 The approved interaction is in `work/arena-daily-concept.html`. The application implementation is under `src/app/arena`, `src/components/arena`, and `src/lib/arena`.
 
+For the consolidated development record, current Nonchalant work and proposed
+generation integration, see [Arena progress and decisions](arena-progress.md).
+
 ## Rules
 
 - Each canonical New York day has four eligible images and two distinct public captions per image: eight entries.
@@ -47,7 +50,7 @@ The earlier isolated Postgres 14 cluster remains stopped. Its bootstrap fixture 
 
 ## Curation
 
-The primary workflow is `/arena/manage`: sign in as a superadmin, review seven days of image/caption pairs, then publish. The page also downloads actual preference comparisons as JSON. Server actions use the existing cookie session and verify Auth; every management RPC checks the caller's `profiles.is_superadmin` flag. Future brackets are hidden from participants until opening time. A partial publication failure preserves successful days, and a duplicate day is rejected rather than replaced.
+The primary workflow is the standalone **Arena** tab at Chucklesome's `/arena`: sign in as a superadmin, review seven days of image/caption pairs, then publish. The tab also downloads actual preference comparisons as JSON. Funnybone's old `/arena/manage` URL redirects there; set `CHUCKLESOME_URL` to the Chucklesome app origin for a custom or Vercel preview deployment. Without an override, local requests use `http://localhost:3002`, known production/staging domains use their matching admin domain, and other deployments use `NEXT_PUBLIC_ENVIRONMENT` (`production` or unset → production; other values → staging). Chucklesome's server actions use its existing cookie session and verify Auth; every management RPC checks the caller's `profiles.is_superadmin` flag. Future brackets are hidden from participants until opening time. A partial publication failure preserves successful days, and a duplicate day is rejected rather than replaced.
 
 `npm run arena:curate -- --start YYYY-MM-DD --days 7` prints a dry-run plan. `--publish` explicitly publishes the proposed rounds. The tool reads a logged-in superadmin JWT from stdin and never stores or prints it. Use a secret manager/stdin; never put a JWT in command-line arguments or commit it.
 
@@ -55,11 +58,67 @@ The candidate RPC returns only eligible public/common-use images with at least t
 
 If a queue is empty, prepare another week. If published content becomes unavailable, record the affected round and repair the content/privacy issue or mark the round unavailable; do not swap entries after participants have answered.
 
+## Saved-content HTML prototype — December 8, 2026
+
+`public/previews/arena-experiment-builder.html` (also delivered as
+`../work/arena-experiment-builder.html`) prepares seven local drafts from existing
+images and captions. The HTML includes a read-only sample captured from
+`kqamlprouxiccpdlzhnv`: 32 eligible images and 229 saved public captions, limited
+to eight captions per image. It contains no API credentials. When served by the
+Funnybone app, it refreshes through `GET /api/arena/library`; that endpoint uses
+the signed-in superadmin's JWT and the existing 100-image candidate queue.
+
+The prototype supports all saved captions, stored chain-run IDs and humor-flavor
+IDs. `llm_prompt_chain_id` is a generation reference, not proof of immutable
+prompt text or version. Pairing requires two distinct saved captions for the
+same image. Refreshing revalidates selections and clears affected reviews when
+saved content changes. Scheduling freezes local snapshots only; the prototype
+does not generate captions, write database records, publish rounds or collect
+experiment votes.
+
 ## Research data
 
 `arena_export_preferences` requires superadmin access and contains actual direct comparisons, accepted timestamps, display order, internal participant IDs, completion state, chosen/rejected content and stored source references. It never manufactures a champion-versus-everyone ranking.
 
 Same-image comparisons and different-image comparisons remain separate. Accepted first-round choices can be useful even if the participant does not finish. The export honors current content visibility.
+
+
+## Internal result metrics
+
+For category/technique breakdowns and independent “Neither is funny” feedback,
+see [Joke prompt diagnostics](arena-prompt-diagnostics.md).
+
+Chucklesome's **Arena** tab shows read-only metrics from
+`arena_admin_metrics(p_start_day, p_end_day, p_round_id)`. The date range includes
+at most 366 canonical New York round days; activity is attributed to a bracket's
+day, not the timestamp of an individual event. Draft rounds are excluded.
+The RPC uses the signed-in superadmin's JWT and returns aggregate counts,
+never participant or attempt identities. It adds no direct table access.
+
+- **Opened** and **results viewed** count each recorded player once per round;
+  they are deduplicated events, not page views. A player can count on multiple days.
+- **Unique players** counts distinct players with an attempt in the range.
+  **Started** counts attempts, including players who made no choices.
+- **Completed** counts completed attempts. Completion rate uses completed divided
+  by started; a zero denominator should display no rate.
+- **Comparisons** counts actual accepted choices, including unfinished attempts.
+  Same-image and different-image comparisons remain separate.
+- **Average completion time** measures elapsed time from start to completion for
+  completed attempts with valid timestamps; it includes pauses and returns null
+  when there is no duration to average.
+- **Champion count** counts completed attempts that chose an entry as champion.
+  **Shown** and **wins** count only actual encounters in each comparison type;
+  champion totals must not be treated as a win rate against every other caption.
+
+Daily rows include published, scheduled, closed and unavailable brackets. The
+default selected result is the latest opened bracket in the date range, falling
+back to the latest scheduled bracket when none has opened. An explicit round
+must belong to the date range. Withdrawn, changed or unavailable content hides
+all entry text and images for that bracket; historical activity totals remain.
+The metrics query computes counts, result denominators and content visibility
+within one database snapshot. Disposable regression tests cover authorization,
+immediate privilege revocation, range validation, empty/future/draft cases,
+partial attempts, content withdrawal, and actual comparison exposure.
 
 The live development copy has request, prompt-chain and humor-flavor IDs, but no generation-response/model/prompt-chain tables. Caption metadata only supplies flavor/image/user references. The schema records references as `chain_reference_only`; it does **not** claim an exact final model response or immutable model/prompt version. Exports include the actual compared caption text and frozen image references. This supports direct preference analysis; model-version attribution requires upstream generation provenance that is unavailable in this project. Model fine-tuning is outside iteration 1.
 

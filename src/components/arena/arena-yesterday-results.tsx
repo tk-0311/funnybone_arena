@@ -105,13 +105,14 @@ export function ArenaYesterdayResults() {
           <h2 id="arena-yesterday-title" ref={heading} tabIndex={-1} className={styles.title}>
             Yesterday’s Arena
           </h2>
-          <p className={styles.context}>
-            {date ? `${date} · ` : ''}
-            {ready
-              ? `Final results · ${data.total.toLocaleString()} completed ` +
-                `${data.total === 1 ? 'Arena' : 'Arenas'}`
-              : 'Your daily community recap'}
-          </p>
+          {(date || ready) && (
+            <p className={styles.context}>
+              {date}
+              {ready &&
+                `${date ? ' · ' : ''}Final results · ${data.total.toLocaleString()} completed ` +
+                  `${data.total === 1 ? 'Arena' : 'Arenas'}`}
+            </p>
+          )}
         </div>
         <Link href="/arena" className={styles.play}>
           Play today’s Arena

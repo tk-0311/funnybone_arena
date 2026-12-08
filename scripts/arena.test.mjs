@@ -133,6 +133,36 @@ test('the database response boundary rejects early results and invalid entry dat
   assert.throws(() => parseArenaState(duplicate))
 })
 
+test('choice feedback preserves legacy unknowns and accepts only explicit booleans or null', () => {
+  const state = fixture()
+  const match = matchup(entries, [], 1, [])
+  state.attempt = {
+    id: '40000000-0000-4000-8000-000000000001',
+    flips: Array(7).fill(false),
+    choices: [{
+      position: 1,
+      entryA: match.first.id,
+      entryB: match.second.id,
+      selectedEntryId: match.first.id,
+      comparisonType: 'same_image',
+      acceptedAt: state.serverNow,
+    }],
+    completedAt: null,
+    championEntryId: null,
+  }
+  assert.equal(parseArenaState(state).attempt.choices[0].neitherFunny, undefined)
+  for (const neitherFunny of [null, false, true]) {
+    const current = structuredClone(state)
+    current.attempt.choices[0].neitherFunny = neitherFunny
+    assert.equal(parseArenaState(current).attempt.choices[0].neitherFunny, neitherFunny)
+  }
+  for (const neitherFunny of [0, 1, 'false', 'true', {}, []]) {
+    const invalid = structuredClone(state)
+    invalid.attempt.choices[0].neitherFunny = neitherFunny
+    assert.throws(() => parseArenaState(invalid))
+  }
+})
+
 test('results require seven picks, a matching champion and an honest denominator', () => {
   const state = fixture()
   const choices = []

@@ -83,7 +83,12 @@ export function ArenaClient({
     initial.ok ? null : initial
   )
   const [busy, setBusy] = useState(false)
-  const [pending, setPending] = useState<{ position: number; entryId: string } | null>(null)
+  const [pending, setPending] = useState<{
+    position: number
+    entryId: string
+    neitherFunny: boolean
+  } | null>(null)
+  const [neitherFunny, setNeitherFunny] = useState(false)
   const busyRef = useRef(false)
   const [photoError, setPhotoError] = useState(false)
   const [loadedPhotos, setLoadedPhotos] = useState<Set<string>>(() => new Set())
@@ -135,6 +140,7 @@ export function ArenaClient({
       if (result.ok) {
         setState(result.state)
         setPending(null)
+        setNeitherFunny(false)
         if (clearPending) {
           setPhotoError(false)
           setLoadedPhotos(new Set())
@@ -159,8 +165,8 @@ export function ArenaClient({
 
   async function choose(entryId: string) {
     if (!round || busyRef.current || photoError || !photosReady || pending) return
-    setPending({ position, entryId })
-    await perform(() => submitArenaChoice(round.id, position, entryId))
+    setPending({ position, entryId, neitherFunny })
+    await perform(() => submitArenaChoice(round.id, position, entryId, neitherFunny))
   }
 
   const refresh = () => perform(() => refreshArenaRound(round?.id ?? null), true)
@@ -188,7 +194,9 @@ export function ArenaClient({
             variant="outline"
             disabled={busy}
             onClick={() =>
-              perform(() => submitArenaChoice(round.id, pending.position, pending.entryId))
+              perform(() => submitArenaChoice(
+                round.id, pending.position, pending.entryId, pending.neitherFunny
+              ))
             }
           >
             Retry this pick
@@ -463,10 +471,9 @@ export function ArenaClient({
     content = (
       <div className={panelClass}>
         <div
-          className={`mb-3 flex flex-wrap items-center justify-between
+          className={`mb-3 flex flex-wrap items-center justify-end
           gap-3 text-xs text-muted-foreground`}
         >
-          <span>Pick {position} of 7</span>
           <div className="flex gap-1" role="img" aria-label={`${position - 1} of 7 picks saved`}>
             {Array.from({ length: 7 }, (_, i) => (
               <span
@@ -511,11 +518,11 @@ export function ArenaClient({
                   ? 'Which one takes the crown?'
                   : 'Which pair makes you laugh more?'}
             </h1>
-            <p className="mb-5 text-sm text-muted-foreground">
-              {currentMatch.sameImage
-                ? 'One photo, two captions. Your pick advances.'
-                : 'Your caption winners are back. Pick a pair to advance.'}
-            </p>
+            {!currentMatch.sameImage && (
+              <p className="mb-5 text-sm text-muted-foreground">
+                Your caption winners are back. Pick a pair to advance.
+              </p>
+            )}
             {currentMatch.sameImage && (
               <ArenaPhoto
                 key={`${currentMatch.first.imageId}-${revision}`}
@@ -524,6 +531,22 @@ export function ArenaClient({
                 onUnavailable={() => setPhotoError(true)}
               />
             )}
+            <div className="mb-4 rounded-xl bg-muted/50 p-3">
+              <label className="flex cursor-pointer items-center gap-3 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={neitherFunny}
+                  disabled={blocked}
+                  onChange={(event) => setNeitherFunny(event.target.checked)}
+                  aria-describedby="arena-neither-funny-help"
+                  className="h-4 w-4 accent-primary"
+                />
+                Neither is funny
+              </label>
+              <p id="arena-neither-funny-help" className="mt-1 pl-7 text-xs text-muted-foreground">
+                Check this if neither made you laugh, then pick one to advance.
+              </p>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {[currentMatch.first, currentMatch.second].map((entry, i) => (
                 <motion.button
@@ -567,17 +590,15 @@ export function ArenaClient({
             )}
           </motion.div>
         </AnimatePresence>
-        <p
-          role="status"
-          aria-live="polite"
-          className="mt-5 text-center text-xs text-muted-foreground"
-        >
-          {busy
-            ? 'Saving your pick…'
-            : !photosReady && !photoError
-              ? 'Loading your photos…'
-              : 'A or B. Follow your funny. Community favorites reveal after the final.'}
-        </p>
+        {(busy || (!photosReady && !photoError)) && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="mt-5 text-center text-xs text-muted-foreground"
+          >
+            {busy ? 'Saving your pick…' : 'Loading your photos…'}
+          </p>
+        )}
       </div>
     )
   } else {
@@ -611,9 +632,6 @@ export function ArenaClient({
           )}
         </div>
         {content}
-        <p className="mt-5 text-center text-xs text-muted-foreground">
-          Daily reset: midnight in America/New_York.
-        </p>
       </section>
     </MotionConfig>
   )

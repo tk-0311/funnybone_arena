@@ -90,6 +90,8 @@ export function parseArenaState(value: unknown): ArenaState {
         !id(choice.selectedEntryId) ||
         ![choice.entryA, choice.entryB].includes(choice.selectedEntryId) ||
         !timestamp(choice.acceptedAt) ||
+        !(choice.neitherFunny === undefined || choice.neitherFunny === null ||
+          typeof choice.neitherFunny === 'boolean') ||
         choice.comparisonType !== (index < 4 ? 'same_image' : 'different_images')
       )
         return invalid()

@@ -239,7 +239,7 @@
         'No completions':['No one completed yesterday’s Arena.','A new round is ready. Be the first to crown today’s favorite.'],
         'Not published':['Yesterday’s Arena wasn’t published.','There are no results for November 23. Explore today’s Arena instead.'],
         'Content unavailable':['Yesterday’s memes are unavailable.','These results can’t be displayed. You can still play today’s Arena.'],
-        'Signed out':['Sign in to see yesterday’s results.','Your daily community recap will appear here after you sign in.']
+        'Signed out':['Sign in to see yesterday’s results.','']
       };
       function renderSettings(){
         root.style.setProperty('--hy-image-height',`${settings.imageHeight}px`);
@@ -247,7 +247,7 @@
         byId('hy-no-captions').hidden=settings.feedState!=='Original empty feed';
         const available=settings.resultState==='Final results';byId('hy-podium').hidden=!available;byId('hy-recap-footer').hidden=!available;byId('hy-empty').hidden=available;
         byId('hy-result-context').textContent=available?'Final results · 134 completed Arenas':settings.resultState==='No completions'?'Voting closed · 0 completed Arenas':settings.resultState;
-        if(!available){const message=emptyStates[settings.resultState];byId('hy-empty-title').textContent=message[0];byId('hy-empty-copy').textContent=message[1];byId('hy-full-results').hidden=true;byId('hy-results-toggle').setAttribute('aria-expanded','false');closeMeme(false);}
+        if(!available){const message=emptyStates[settings.resultState];byId('hy-empty-title').textContent=message[0];byId('hy-empty-copy').textContent=message[1];byId('hy-empty-copy').hidden=!message[1];byId('hy-full-results').hidden=true;byId('hy-results-toggle').setAttribute('aria-expanded','false');closeMeme(false);}
       }
       byId('hy-results-toggle').addEventListener('click',event=>{const open=event.currentTarget.getAttribute('aria-expanded')!=='true';event.currentTarget.setAttribute('aria-expanded',String(open));byId('hy-full-results').hidden=!open;});
       byId('hy-preview-close').addEventListener('click',()=>{closeMeme();persist();});

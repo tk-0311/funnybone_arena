@@ -162,7 +162,7 @@
 
       function stageProgress(index) {
         const stage=index<4 ? 0 : index<6 ? 1 : 2;
-        return '<div class="ar-progress-head"><span class="ar-muted">Pick '+(index+1)+' of 7</span><div class="ar-dots" role="img" aria-label="'+index+' of 7 picks complete">'+Array.from({length:7},(_,j) => '<span class="'+(j<index?'ar-done':'')+'"></span>').join('')+'</div></div><div class="ar-stages">'+['Quarterfinals','Semifinals','Final'].map((label,j) => '<span class="'+(j===stage?'ar-active':'')+'"'+(j===stage?' aria-current="step"':'')+'>'+label+'</span>').join('')+'</div>';
+        return '<div class="ar-progress-head" style="justify-content:flex-end"><div class="ar-dots" role="img" aria-label="'+index+' of 7 picks complete">'+Array.from({length:7},(_,j) => '<span class="'+(j<index?'ar-done':'')+'"></span>').join('')+'</div></div><div class="ar-stages">'+['Quarterfinals','Semifinals','Final'].map((label,j) => '<span class="'+(j===stage?'ar-active':'')+'"'+(j===stage?' aria-current="step"':'')+'>'+label+'</span>').join('')+'</div>';
       }
 
       function advance(index,entryId) {
@@ -180,11 +180,11 @@
         const sameImage=match.type==='same_image';
         const shown=displayedEntries(match,index);
         const heading=sameImage ? 'Which caption makes you laugh more?' : index===6 ? 'Which one takes the crown?' : 'Which pair makes you laugh more?';
-        const note=sameImage ? 'One photo, two captions. Your pick advances.' : index===6 ? 'Two finalists. Crown your daily favorite.' : 'Your caption winners are back. Pick a pair to advance.';
-        main.innerHTML='<div class="ar-enter">'+stageProgress(index)+'<p class="ar-eyebrow">'+match.label+'</p><h2 class="ar-question">'+heading+'</h2><p class="ar-muted ar-small">'+note+'</p>'+(sameImage?sceneContent(entryById.get(shown[0])):'')+'<div class="ar-choices">'+shown.map((id,position) => {
+        const note=sameImage ? '' : index===6 ? 'Two finalists. Crown your daily favorite.' : 'Your caption winners are back. Pick a pair to advance.';
+        main.innerHTML='<div class="ar-enter">'+stageProgress(index)+'<p class="ar-eyebrow">'+match.label+'</p><h2 class="ar-question">'+heading+'</h2>'+(note?'<p class="ar-muted ar-small">'+note+'</p>':'')+(sameImage?sceneContent(entryById.get(shown[0])):'')+'<div class="ar-choices">'+shown.map((id,position) => {
           const entry=entryById.get(id);
           return '<button class="ar-choice cursor-interaction" type="button" data-pick="'+id+'"><span class="ar-letter">'+(position===0?'A':'B')+'</span>'+(!sameImage?sceneContent(entry):'')+'<span class="ar-caption">'+escapeHtml(entry.caption)+'</span></button>';
-        }).join('')+'</div><p class="ar-footnote">A or B. Follow your funny.<br>Community favorites reveal after the final.</p></div>';
+        }).join('')+'</div></div>';
         main.querySelectorAll('[data-pick]').forEach(button => button.addEventListener('click',() => advance(index,button.dataset.pick)));
       }
 

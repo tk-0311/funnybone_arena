@@ -19,11 +19,13 @@ export async function startArenaRound(roundId: string): Promise<ArenaActionResul
 export async function submitArenaChoice(
   roundId: string,
   position: number,
-  entryId: string
+  entryId: string,
+  neitherFunny: boolean
 ): Promise<ArenaActionResult> {
   if (
     !UUID_PATTERN.test(roundId) ||
     !UUID_PATTERN.test(entryId) ||
+    typeof neitherFunny !== 'boolean' ||
     !Number.isInteger(position) ||
     position < 1 ||
     position > 7
@@ -33,6 +35,7 @@ export async function submitArenaChoice(
     p_round_id: roundId,
     p_position: position,
     p_selected_entry_id: entryId,
+    p_neither_funny: neitherFunny,
   })
 }
 

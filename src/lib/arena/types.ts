@@ -15,6 +15,7 @@ export type ArenaChoice = {
   selectedEntryId: string
   acceptedAt: string
   comparisonType: 'same_image' | 'different_images'
+  neitherFunny?: boolean | null
 }
 
 export type ArenaRound = {

@@ -27,7 +27,12 @@ for arena_migration in \
 done
 "${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261124094201_arena_favorites_history.sql"
 "${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261124104402_arena_history_atomic_recap.sql"
+"${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261201173546_arena_admin_metrics.sql"
+"${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261208110455_arena_prompt_diagnostics.sql"
 "${arena_psql[@]}" -f "$arena_repo/scripts/arena-db.test.sql"
 "${arena_psql[@]}" -f "$arena_repo/scripts/arena-top-picks-db.test.sql"
 "${arena_psql[@]}" -f "$arena_repo/scripts/arena-history-db.test.sql"
 "${arena_psql[@]}" -f "$arena_repo/scripts/arena-history-atomic-db.test.sql"
+"${arena_psql[@]}" -f "$arena_repo/scripts/arena-admin-metrics-db.test.sql"
+
+"${arena_psql[@]}" -f "$arena_repo/scripts/arena-prompt-metrics-db.test.sql"
