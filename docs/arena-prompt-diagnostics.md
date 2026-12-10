@@ -60,7 +60,10 @@ counts and rates, not causal claims or significance estimates.
 
 ## Database and rollout
 
-Migration: `supabase/migrations/20261208110455_arena_prompt_diagnostics.sql`.
+Migration: `supabase/migrations/20261209073114_arena_prompt_diagnostics.sql`.
+Applied to the selected development project `kqamlprouxiccpdlzhnv` on December 9,
+2026, before deployed Arena management. Existing choice rows retain unknown
+feedback (`NULL`); the rollout did not change existing rounds or votes.
 
 - `arena_submit_choice` gains a four-argument overload with `p_neither_funny`.
   The original three-argument endpoint remains compatible and records unknown
@@ -75,7 +78,7 @@ Migration: `supabase/migrations/20261208110455_arena_prompt_diagnostics.sql`.
 - Preference exports include nullable feedback and current entry labels alongside
   their existing source snapshots and actual chosen/rejected content.
 
-Apply the migration to the explicitly selected project before deploying the new
+Install the migration in any other target environment before deploying the new
 participant client; the new client requires the four-argument feedback RPC.
 Chucklesome uses scoped application RPC types for the reporting endpoints until a
 full schema regeneration. Do not use Chucklesome’s old hardcoded type-generation

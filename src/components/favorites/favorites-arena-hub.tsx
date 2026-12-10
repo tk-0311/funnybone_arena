@@ -278,7 +278,7 @@ export function FavoritesArenaHub({
   }
 
   async function toggleSave(entry: ArenaTopPick) {
-    if (savedLoading) return
+    if (savedLoading || currentRecap?.contentIsNA || entry.visible === false) return
     if (!savedReady) {
       await onSavedChange()
       return
@@ -307,6 +307,7 @@ export function FavoritesArenaHub({
   }
 
   async function copyLink(entry: ArenaTopPick) {
+    if (currentRecap?.contentIsNA || entry.visible === false) return
     try {
       await navigator.clipboard.writeText(
         new URL(`/caption/${entry.captionId}`, window.location.origin).href
@@ -653,7 +654,7 @@ export function FavoritesArenaHub({
                   }
                 />
               ) : currentRecap ? (
-                <DayRecap
+                <ArenaDayRecapView
                   recap={currentRecap}
                   isSaved={isSaved}
                   savingIds={savingIds}
@@ -702,28 +703,33 @@ export function FavoritesArenaHub({
                 key={`${previewEntry.entryId}:${previewEntry.imageUrl}`}
                 entry={previewEntry}
                 large
+                contentIsNA={currentRecap.contentIsNA}
               />
-              <p className={styles.previewCaption}>{previewEntry.caption}</p>
-              <div className={styles.previewActions}>
-                <SaveButton
-                  entry={previewEntry}
-                  saved={isSaved(previewEntry.captionId)}
-                  saving={savingIds.has(previewEntry.captionId)}
-                  ready={savedReady}
-                  loading={savedLoading}
-                  onLoad={() => void onSavedChange()}
-                  onSave={() => void toggleSave(previewEntry)}
-                />
-                <Button variant="outline" onClick={() => void copyLink(previewEntry)}>
-                  <Copy size={15} className="mr-2" />
-                  Copy link
-                </Button>
-                <Button variant="ghost" asChild>
-                  <Link href={`/caption/${previewEntry.captionId}`} prefetch={false}>
-                    Open meme
-                  </Link>
-                </Button>
-              </div>
+              {!currentRecap.contentIsNA && previewEntry.visible !== false && (
+                <p className={styles.previewCaption}>{previewEntry.caption}</p>
+              )}
+              {!currentRecap.contentIsNA && previewEntry.visible !== false && (
+                <div className={styles.previewActions}>
+                  <SaveButton
+                    entry={previewEntry}
+                    saved={isSaved(previewEntry.captionId)}
+                    saving={savingIds.has(previewEntry.captionId)}
+                    ready={savedReady}
+                    loading={savedLoading}
+                    onLoad={() => void onSavedChange()}
+                    onSave={() => void toggleSave(previewEntry)}
+                  />
+                  <Button variant="outline" onClick={() => void copyLink(previewEntry)}>
+                    <Copy size={15} className="mr-2" />
+                    Copy link
+                  </Button>
+                  <Button variant="ghost" asChild>
+                    <Link href={`/caption/${previewEntry.captionId}`} prefetch={false}>
+                      Open meme
+                    </Link>
+                  </Button>
+                </div>
+              )}
               {previewEntries.length > 1 && (
                 <nav className={styles.previewNav} aria-label="Community results previews">
                   <Button
@@ -848,7 +854,7 @@ function calendarDayLabel(day: string, history: ArenaHistory, completed: boolean
   return `${formatArenaDate(day)}: ${status}`
 }
 
-function DayRecap({
+export function ArenaDayRecapView({
   recap,
   isSaved,
   savingIds,
@@ -875,6 +881,14 @@ function DayRecap({
       </Link>
     </Button>
   )
+  if (recap.contentIsNA && !recap.entries.length && !recap.ownChampion)
+    return (
+      <Empty
+        title="Deleted"
+        description="This closed Arena’s content is marked Deleted. Recorded picks are retained."
+        action={todayLink}
+      />
+    )
   if (recap.status === 'locked')
     return (
       <Empty
@@ -896,12 +910,14 @@ function DayRecap({
   if (recap.status === 'unavailable')
     return (
       <Empty
-        title="This day’s content is unavailable"
+        title={recap.contentIsNA ? 'Deleted' : 'This day’s content is unavailable'}
         description={
-          recap.ownCompleted
-            ? 'Your completed Arena is still recorded. ' +
-              'The memes can’t be shown because their content or visibility changed.'
-            : 'The memes can’t be shown because their content or visibility changed.'
+          recap.contentIsNA
+            ? 'This closed Arena’s content is marked Deleted. Recorded picks are retained.'
+            : recap.ownCompleted
+              ? 'Your completed Arena is still recorded. ' +
+                'The memes can’t be shown because their content or visibility changed.'
+              : 'The memes can’t be shown because their content or visibility changed.'
         }
         icon={<ImageOff size={24} aria-hidden="true" />}
         action={todayLink}
@@ -961,9 +977,12 @@ function DayRecap({
               className={styles.photoButton}
               onClick={(event) => onPreview(entry, event.currentTarget)}
               aria-haspopup="dialog"
-              aria-label={`View ${entry.tied ? 'tied ' : ''}rank ${entry.rank}: ${entry.caption}`}
+              aria-label={
+                `View ${entry.tied ? 'tied ' : ''}rank ${entry.rank}: ` +
+                (recap.contentIsNA || entry.visible === false ? 'Deleted' : entry.caption)
+              }
             >
-              <MemePhoto entry={entry} />
+              <MemePhoto entry={entry} contentIsNA={recap.contentIsNA} />
             </button>
             <div className={styles.pickContent}>
               {entry.entryId === own?.entryId && (
@@ -972,24 +991,28 @@ function DayRecap({
                   Your Champion
                 </span>
               )}
-              <p className={styles.caption}>{entry.caption}</p>
+              {!recap.contentIsNA && entry.visible !== false && (
+                <p className={styles.caption}>{entry.caption}</p>
+              )}
               <p className={styles.votes}>
                 <strong>
                   {entry.count.toLocaleString()} of {recap.total.toLocaleString()}
                 </strong>{' '}
                 players · {percentage(entry.count, recap.total)}%
               </p>
-              <div className={styles.pickActions}>
-                <SaveButton
-                  entry={entry}
-                  saved={isSaved(entry.captionId)}
-                  saving={savingIds.has(entry.captionId)}
-                  ready={savedReady}
-                  loading={savedLoading}
-                  onLoad={onLoadSaved}
-                  onSave={() => onSave(entry)}
-                />
-              </div>
+              {!recap.contentIsNA && entry.visible !== false && (
+                <div className={styles.pickActions}>
+                  <SaveButton
+                    entry={entry}
+                    saved={isSaved(entry.captionId)}
+                    saving={savingIds.has(entry.captionId)}
+                    ready={savedReady}
+                    loading={savedLoading}
+                    onLoad={onLoadSaved}
+                    onSave={() => onSave(entry)}
+                  />
+                </div>
+              )}
             </div>
           </li>
         ))}
@@ -1005,7 +1028,9 @@ function DayRecap({
           <p>{ownMessage}</p>
           {ownOutside && own && (
             <div className={styles.personalPick}>
-              <p className="mb-2">{own.caption}</p>
+              <p className="mb-2">
+                {recap.contentIsNA || own.visible === false ? 'Deleted' : own.caption}
+              </p>
               <Button
                 variant="outline"
                 size="sm"
@@ -1078,8 +1103,18 @@ function SaveButton({
   )
 }
 
-function MemePhoto({ entry, large = false }: { entry: ArenaTopPick; large?: boolean }) {
+function MemePhoto({
+  entry,
+  large = false,
+  contentIsNA = false,
+}: {
+  entry: ArenaTopPick
+  large?: boolean
+  contentIsNA?: boolean
+}) {
   const [failed, setFailed] = useState(false)
+  if (contentIsNA || entry.visible === false)
+    return <span className={styles.photoUnavailable}>Deleted</span>
   if (failed)
     return (
       <span className={styles.photoUnavailable}>

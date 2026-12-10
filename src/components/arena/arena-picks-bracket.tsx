@@ -11,9 +11,11 @@ const rounds = [
 export function ArenaPicksBracket({
   entries,
   choices,
+  contentIsNA = false,
 }: {
   entries: ArenaEntry[]
   choices: ArenaChoice[]
+  contentIsNA?: boolean
 }) {
   const byId = new Map(entries.map((entry) => [entry.id, entry]))
   return (
@@ -38,30 +40,27 @@ export function ArenaPicksBracket({
               {round.positions.map((position, index) => {
                 const choice = choices.find((pick) => pick.position === position)
                 if (!choice) return null
-                const label = position === 7
-                  ? 'Final'
-                  : `${position <= 4 ? 'Quarterfinal' : 'Semifinal'} ${index + 1}`
+                const label =
+                  position === 7
+                    ? 'Final'
+                    : `${position <= 4 ? 'Quarterfinal' : 'Semifinal'} ${index + 1}`
                 return (
                   <li key={position} className={styles.slot}>
                     <div className={styles.match}>
-                      <p className="border-b px-3 py-2 text-xs text-muted-foreground">
-                        {label}
-                      </p>
+                      <p className="border-b px-3 py-2 text-xs text-muted-foreground">{label}</p>
                       <ul aria-label={`${label} contenders`}>
                         {[choice.entryA, choice.entryB].map((id) => {
                           const entry = byId.get(id)
                           const selected = id === choice.selectedEntryId
                           return (
-                            <li
-                              key={id}
-                              className={styles.contender}
-                              data-selected={selected}
-                            >
-                              {selected && (
-                                <Check className={styles.check} aria-hidden="true" />
-                              )}
+                            <li key={id} className={styles.contender} data-selected={selected}>
+                              {selected && <Check className={styles.check} aria-hidden="true" />}
                               {selected && <span className="sr-only">Selected: </span>}
-                              <span>{entry?.caption ?? 'Meme unavailable'}</span>
+                              <span>
+                                {contentIsNA || entry?.visible === false
+                                  ? 'Deleted'
+                                  : (entry?.caption ?? 'Meme unavailable')}
+                              </span>
                             </li>
                           )
                         })}

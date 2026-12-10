@@ -28,7 +28,13 @@ done
 "${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261124094201_arena_favorites_history.sql"
 "${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261124104402_arena_history_atomic_recap.sql"
 "${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261201173546_arena_admin_metrics.sql"
-"${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261208110455_arena_prompt_diagnostics.sql"
+"${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261209073114_arena_prompt_diagnostics.sql"
+"${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261209073122_arena_deployed_management.sql"
+"${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261209184845_arena_closed_content_na.sql"
+"${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261209185331_arena_closed_content_na_player_views.sql"
+"${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261209185502_arena_top_picks_content_na_atomic.sql"
+"${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261209205036_arena_closed_cards_visibility.sql"
+"${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261209222653_arena_admin_calendar.sql"
 "${arena_psql[@]}" -f "$arena_repo/scripts/arena-db.test.sql"
 "${arena_psql[@]}" -f "$arena_repo/scripts/arena-top-picks-db.test.sql"
 "${arena_psql[@]}" -f "$arena_repo/scripts/arena-history-db.test.sql"
@@ -36,3 +42,12 @@ done
 "${arena_psql[@]}" -f "$arena_repo/scripts/arena-admin-metrics-db.test.sql"
 
 "${arena_psql[@]}" -f "$arena_repo/scripts/arena-prompt-metrics-db.test.sql"
+
+"${arena_psql[@]}" -f "$arena_repo/scripts/arena-management-db.test.sql"
+
+"${arena_psql[@]}" -f "$arena_repo/scripts/arena-content-na-db.test.sql"
+
+"${arena_psql[@]}" -f "$arena_repo/scripts/arena-content-na-player-db.test.sql"
+
+"${arena_psql[@]}" -f "$arena_repo/scripts/arena-closed-cards-db.test.sql"
+"${arena_psql[@]}" -f "$arena_repo/scripts/arena-admin-calendar-db.test.sql"

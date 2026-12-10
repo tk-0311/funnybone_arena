@@ -13,6 +13,7 @@ new Function('require', 'exports', outputText)(() => ({ arenaDay, UUID_PATTERN }
 const { parseArenaTopPicks, isArenaDockPath, arenaDockGeometry } = exports
 const id = (n) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const row = (n, count, rank, tied = false) => ({
+  visible: true,
   entryId: id(n),
   captionId: id(n + 10),
   imageId: id(n + 20),
@@ -49,6 +50,21 @@ test('top picks preserve real counts, tied ranks and the complete denominator', 
   early.total = 1
   early.entries = [row(1, 1, 1)]
   assert.equal(parseArenaTopPicks(early).entries.length, 1)
+})
+
+test('top-pick N/A metadata is backward compatible and restricted to closed periods', () => {
+  assert.equal(parseArenaTopPicks(fixture()).contentIsNA, false)
+  const closed = { ...fixture(), contentIsNA: true }
+  const parsed = parseArenaTopPicks(closed)
+  assert.equal(parsed.contentIsNA, true)
+  assert.deepEqual(parsed.entries, closed.entries)
+  assert.equal(parsed.total, closed.total)
+  const unavailable = { ...closed, status: 'unavailable', entries: [], total: 0 }
+  assert.equal(parseArenaTopPicks(unavailable).contentIsNA, true)
+  for (const contentIsNA of [null, 0, 1, 'true', {}, []])
+    assert.throws(() => parseArenaTopPicks({ ...closed, contentIsNA }))
+  assert.throws(() => parseArenaTopPicks({ ...closed, period: 'today', day: '2026-11-17' }))
+  assert.throws(() => parseArenaTopPicks({ ...unavailable, status: 'empty', roundId: null }))
 })
 
 test('top picks reject malformed, inconsistent or unsafe payloads', () => {
@@ -182,4 +198,22 @@ test('dock geometry fits the existing gutter without covering the feed', () => {
   assert.ok(mobile.left + mobile.width <= 344)
   const scrolled = arenaDockGeometry({ ...input, contentTop: -200, headerBottom: -400 })
   assert.equal(scrolled.top, 16)
+})
+
+test('Top Picks keep per-card visibility and reject hidden current entries', () => {
+  const closed = fixture()
+  delete closed.entries[0].visible
+  assert.equal(parseArenaTopPicks(closed).entries[0].visible, true)
+  closed.entries[0].visible = false
+  closed.entries[1].imageId = closed.entries[0].imageId
+  const parsed = parseArenaTopPicks(closed)
+  assert.equal(parsed.entries[0].visible, false)
+  assert.equal(parsed.entries[1].visible, true)
+  assert.equal(parsed.total, closed.total)
+  for (const visible of [null, 0, 1, 'false', {}, []]) {
+    const malformed = structuredClone(closed)
+    malformed.entries[0].visible = visible
+    assert.throws(() => parseArenaTopPicks(malformed))
+  }
+  assert.throws(() => parseArenaTopPicks({ ...closed, period: 'today', day: '2026-11-17' }))
 })

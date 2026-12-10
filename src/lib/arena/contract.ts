@@ -15,6 +15,7 @@ export function parseArenaState(value: unknown): ArenaState {
   }
   if (
     !object(value) ||
+    !(value.contentIsNA === undefined || typeof value.contentIsNA === 'boolean') ||
     !timestamp(value.serverNow) ||
     !(value.nextOpensAt === null || timestamp(value.nextOpensAt)) ||
     !Array.isArray(value.entries)
@@ -31,6 +32,13 @@ export function parseArenaState(value: unknown): ArenaState {
       !['open', 'expired', 'unavailable'].includes(String(value.round.status)))
   )
     return invalid()
+  if (
+    value.contentIsNA === true &&
+    (!object(value.round) ||
+      value.round.status === 'open' ||
+      Date.parse(String(value.serverNow)) < Date.parse(String(value.round.closesAt)))
+  )
+    return invalid()
   if (value.round === null) {
     if (value.entries.length || value.attempt !== null || value.community !== null) return invalid()
   } else if (object(value.round) && value.round.status === 'unavailable') {
@@ -45,6 +53,11 @@ export function parseArenaState(value: unknown): ArenaState {
   for (const entry of value.entries) {
     if (
       !object(entry) ||
+      !(entry.visible === undefined || typeof entry.visible === 'boolean') ||
+      (entry.visible === false &&
+        (!object(value.round) ||
+          value.round.status === 'open' ||
+          Date.parse(String(value.serverNow)) < Date.parse(String(value.round.closesAt)))) ||
       !id(entry.id) ||
       !id(entry.imageId) ||
       !(entry.captionId === null || id(entry.captionId)) ||
@@ -90,8 +103,11 @@ export function parseArenaState(value: unknown): ArenaState {
         !id(choice.selectedEntryId) ||
         ![choice.entryA, choice.entryB].includes(choice.selectedEntryId) ||
         !timestamp(choice.acceptedAt) ||
-        !(choice.neitherFunny === undefined || choice.neitherFunny === null ||
-          typeof choice.neitherFunny === 'boolean') ||
+        !(
+          choice.neitherFunny === undefined ||
+          choice.neitherFunny === null ||
+          typeof choice.neitherFunny === 'boolean'
+        ) ||
         choice.comparisonType !== (index < 4 ? 'same_image' : 'different_images')
       )
         return invalid()
@@ -139,5 +155,9 @@ export function parseArenaState(value: unknown): ArenaState {
     )
       return invalid()
   }
-  return value as ArenaState
+  return {
+    ...value,
+    entries: value.entries.map((entry) => ({ ...entry, visible: entry.visible ?? true })),
+    contentIsNA: value.contentIsNA ?? false,
+  } as ArenaState
 }

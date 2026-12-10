@@ -58,6 +58,95 @@ The candidate RPC returns only eligible public/common-use images with at least t
 
 If a queue is empty, prepare another week. If published content becomes unavailable, record the affected round and repair the content/privacy issue or mark the round unavailable; do not swap entries after participants have answered.
 
+### Deployed Arena management — December 9, 2026
+
+Chucklesome's `/arena` opens **Deployed Arenas**, showing only the current
+Monday–Sunday week populated from the database. **Previous Arena** browses the
+nearest earlier deployment; **Next Arena** and **Back to current Arena** return
+toward the current week. Older history loads on demand in bounded date windows.
+An empty current week never falls back automatically to another deployment.
+Click the displayed week to open the calendar. Clicking the month heading shows
+months; clicking the year heading shows years. Only periods containing actual
+deployed Arenas are selectable, and arrows skip gaps. A dates-only index covers
+the full history while lineups load for the selected week. Hidden and unavailable
+deployments remain navigable for admins; future weeks stay disabled.
+Superadmins can edit a published day's date and four image/caption pairs before
+its first attempt and before closing. Edits retain the round ID, verify the
+reviewed content under database locks, and increment a revision. A stale revision
+is rejected, and starting a round shares the same lock so a first attempt cannot
+race with a lineup change. Used and closed lineups remain immutable.
+
+**Show closed Arena** controls each day's participant visibility after closing.
+The setting can also be chosen for a scheduled day. Existing rounds default to
+visible. Hidden closed rounds return no participant bracket or recap and are
+omitted from discovery and the completion calendar. Accepted picks, personal
+completion totals/streaks and admin reporting remain intact. Toggling visibility
+back on restores results without modifying the votes or finalized counts.
+
+The database change is
+`supabase/migrations/20261209073122_arena_deployed_management.sql`. It was applied
+to the selected development project `kqamlprouxiccpdlzhnv` on December 9, 2026,
+after the prerequisite prompt diagnostics migration. It adds revision and closed-visibility
+columns to the private rounds table and three authenticated management RPCs:
+`arena_admin_rounds`, `arena_update_round` and `arena_set_round_visibility`.
+Every management request checks the current caller's superadmin profile.
+Private tables remain inaccessible to application roles. Builder previews keep
+their original publication snapshots; the deployed view reads the current lineup.
+
+`supabase/migrations/20261209222653_arena_admin_calendar.sql` adds the
+superadmin-only `arena_admin_calendar()` dates index. It was applied to the same
+selected development project on December 9, 2026; its filename matches hosted
+migration history. The index returns only canonical dates through the current
+New York Sunday, with no lineups or participant data. Disposable database tests
+and rollback-only hosted checks passed for exact deployed dates, ordinary-user
+and signed-out denial, grants and private-table isolation. The hosted check left
+35 rounds, 280 entries, 15 attempts and 99 choices unchanged, with no test users
+remaining. Security advisors reported no new findings from this change.
+
+Run `bash scripts/test-arena-db.sh` for the disposable database regression,
+including the new management and visibility cases. Hosted verification passed
+in a rollback-only authenticated-role context: today's deployed listing, admin
+metrics, participant state, closed visibility and ordinary-user denial. The
+rollout preserved all 35 rounds, 280 entries, 15 attempts and 99 accepted choices.
+Security advisors reported no new warnings. Local filenames match hosted
+migration versions.
+
+Closed rounds support **Edit Arena** with independent **Show meme** switches for
+each of the eight entries. A hidden meme's image and caption display **Deleted**
+in player recaps, Top Picks and bracket history. Admins retain the original image
+and caption with a **Hidden from players** label in the editor and result tables.
+Same-image captions remain independently visible. The
+`arena_update_closed_cards` RPC atomically saves the exact stored entry IDs,
+their visibility flags and whole-arena closed visibility. It checks current
+superadmin authorization, the closed boundary and the expected revision under
+round/entry locks. Cancel discards the local draft; Save and Cancel remove all
+per-card controls until Edit is opened again.
+
+Only visibility metadata and the round revision change. Original entry IDs,
+content/source snapshots, accepted choices, champions, ranks and finalized
+results remain intact. Player source/save/copy actions are suppressed for hidden
+cards. Research exports retain original comparison snapshots. Closed unavailable
+rounds expose their remaining stored cards for visibility editing as well.
+
+The earlier arena-wide N/A migrations were applied to `kqamlprouxiccpdlzhnv` on December 9:
+`20261209184845_arena_closed_content_na.sql`,
+`20261209185331_arena_closed_content_na_player_views.sql`, and
+`20261209185502_arena_top_picks_content_na_atomic.sql`. The final follow-up keeps
+the Top Picks flag and results in one database snapshot. These remain as a
+compatibility path; the admin UI now uses individual card visibility. Saving
+individual cards clears the legacy arena-wide flag while retaining the chosen
+effective visibility of every card. Older participant responses without a
+per-entry `visible` field default to visible. No existing cards are hidden by
+default.
+
+The approved per-card design is recorded in
+`supabase/migrations/20261209205036_arena_closed_cards_visibility.sql`, applied
+to the selected development project on December 9. Existing entries default to
+visible. Full isolated regressions and rollback-only hosted verification passed
+for independent same-image visibility, exact batch membership, authorization,
+restore and preservation of original records. Application tests cover player
+Deleted placeholders and the Edit/Save/Cancel control lifecycle.
+
 ## Saved-content HTML prototype — December 8, 2026
 
 `public/previews/arena-experiment-builder.html` (also delivered as

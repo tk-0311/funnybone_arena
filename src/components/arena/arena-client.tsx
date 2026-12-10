@@ -34,10 +34,12 @@ function ArenaPhoto({
   const [failed, setFailed] = useState(false)
   return (
     <div
-      className={compact
-        ? 'flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-muted/60'
-        : `mb-4 flex aspect-[3/2] w-full items-center justify-center
-          overflow-hidden rounded-2xl bg-muted/60`}
+      className={
+        compact
+          ? 'flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-muted/60'
+          : `mb-4 flex aspect-[3/2] w-full items-center justify-center
+          overflow-hidden rounded-2xl bg-muted/60`
+      }
     >
       {failed ? (
         <span className="p-5 text-center text-sm text-muted-foreground">
@@ -100,6 +102,7 @@ export function ArenaClient({
   const router = useRouter()
   const { toast } = useToast()
   const round = state?.round
+  const contentIsNA = state?.contentIsNA ?? false
   const attempt = state?.attempt
   const complete = Boolean(attempt?.completedAt)
   const position = (attempt?.choices.length ?? 0) + 1
@@ -194,9 +197,9 @@ export function ArenaClient({
             variant="outline"
             disabled={busy}
             onClick={() =>
-              perform(() => submitArenaChoice(
-                round.id, pending.position, pending.entryId, pending.neitherFunny
-              ))
+              perform(() =>
+                submitArenaChoice(round.id, pending.position, pending.entryId, pending.neitherFunny)
+              )
             }
           >
             Retry this pick
@@ -236,9 +239,18 @@ export function ArenaClient({
   } else if (round.status === 'unavailable') {
     content = (
       <div className={`${panelClass} text-center`}>
-        <h1 className="font-serif text-3xl">This bracket is taking a break.</h1>
+        <h1 className="font-serif text-3xl">
+          {contentIsNA ? 'This daily bracket has closed.' : 'This bracket is taking a break.'}
+        </h1>
+        {contentIsNA && (
+          <div aria-label="Arena content deleted" className="mt-5 rounded-xl bg-muted/60 p-8">
+            Deleted
+          </div>
+        )}
         <p className="my-5 text-muted-foreground">
-          A photo or caption is unavailable. Please check back or try another daily Arena.
+          {contentIsNA
+            ? 'Content is marked Deleted. Recorded results are retained.'
+            : 'A photo or caption is unavailable. Please check back or try another daily Arena.'}
         </p>
         {errorPanel}
         <Button variant="outline" onClick={refresh} disabled={busy}>
@@ -248,6 +260,7 @@ export function ArenaClient({
     )
   } else if (complete && attempt && state.community) {
     const champion = state.entries.find((entry) => entry.id === attempt.championEntryId)!
+    const championDeleted = contentIsNA || champion.visible === false
     const community = state.community
     const ranked = [...community.entries].sort((a, b) => b.count - a.count)
     content = (
@@ -275,15 +288,24 @@ export function ArenaClient({
             <Crown className="h-4 w-4" />
             Your champion
           </p>
-          <ArenaPhoto key={`${champion.imageId}-${revision}`} entry={champion} />
-          <p className="text-lg">{champion.caption}</p>
-          {champion.captionId && (
+          {championDeleted ? (
+            <div className="grid min-h-40 place-items-center rounded-xl bg-muted/60 p-8">
+              Deleted
+            </div>
+          ) : (
+            <>
+              <ArenaPhoto key={`${champion.imageId}-${revision}`} entry={champion} />
+              <p className="text-lg">{champion.caption}</p>
+            </>
+          )}
+          {champion.captionId && !championDeleted && (
             <Button
               className="mt-4"
               variant="outline"
               disabled={savingCaption !== null}
               aria-pressed={saved.includes(champion.captionId)}
               onClick={async () => {
+                if (championDeleted) return
                 setSavingCaption(champion.captionId)
                 await toggleCaptionSave({
                   captionId: champion.captionId!,
@@ -321,16 +343,26 @@ export function ArenaClient({
             {ranked.map((row) => {
               const entry = state.entries.find((entry) => entry.id === row.entryId)!
               const mine = row.entryId === champion.id
+              const deleted = contentIsNA || entry.visible === false
               return (
                 <article key={row.entryId} className={styles.item}>
                   <div className="overflow-hidden rounded-lg border bg-card">
-                    <ArenaPhoto key={`${entry.id}-${revision}`} entry={entry} compact />
-                    <p className="p-3 text-center text-sm font-medium leading-relaxed">
-                      {entry.caption}
-                    </p>
+                    {deleted ? (
+                      <div className="grid aspect-[4/3] place-items-center bg-muted/60 p-5">
+                        Deleted
+                      </div>
+                    ) : (
+                      <>
+                        <ArenaPhoto key={`${entry.id}-${revision}`} entry={entry} compact />
+                        <p className="p-3 text-center text-sm font-medium leading-relaxed">
+                          {entry.caption}
+                        </p>
+                      </>
+                    )}
                   </div>
                   <div
-                    className="mb-2 mt-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className={`mb-2 mt-3 flex flex-wrap items-center
+                    justify-between gap-2 text-xs`}
                   >
                     <span className="text-muted-foreground">Champion picks</span>
                     <span className="shrink-0 tabular-nums">
@@ -369,7 +401,11 @@ export function ArenaClient({
             .
           </p>
         </section>
-        <ArenaPicksBracket entries={state.entries} choices={attempt.choices} />
+        <ArenaPicksBracket
+          entries={state.entries}
+          choices={attempt.choices}
+          contentIsNA={contentIsNA}
+        />
         <div className="mt-8 rounded-2xl bg-muted/60 p-5 text-center">
           <p>That’s your little laugh break.</p>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -390,6 +426,11 @@ export function ArenaClient({
     content = (
       <div className={`${panelClass} text-center`}>
         <h1 className="font-serif text-3xl">This daily bracket has closed.</h1>
+        {contentIsNA && (
+          <div aria-label="Arena content deleted" className="mt-5 rounded-xl bg-muted/60 p-8">
+            Deleted
+          </div>
+        )}
         <p className="my-5 text-muted-foreground">
           You saved {attempt?.choices.length ?? 0} of seven picks. A new daily Arena is a fresh
           start.

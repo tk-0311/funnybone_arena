@@ -6,6 +6,7 @@ import { matchup, percentage, arenaDay } from '../src/lib/arena/tournament.ts'
 import { planArenaDays } from '../src/lib/arena/curation.ts'
 
 const entries = Array.from({ length: 8 }, (_, i) => ({
+  visible: true,
   id: `20000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
   imageId: `10000000-0000-4000-8000-${String(Math.floor(i / 2) + 1).padStart(12, '0')}`,
   slot: i + 1,
@@ -133,20 +134,39 @@ test('the database response boundary rejects early results and invalid entry dat
   assert.throws(() => parseArenaState(duplicate))
 })
 
+test('N/A metadata defaults off and applies only after closing', () => {
+  assert.equal(parseArenaState(fixture()).contentIsNA, false)
+  const closed = { ...fixture(), serverNow: '2026-11-08T05:00:00Z', contentIsNA: true }
+  closed.round.status = 'expired'
+  const originalEntries = structuredClone(closed.entries)
+  assert.equal(parseArenaState(closed).contentIsNA, true)
+  assert.deepEqual(parseArenaState(closed).entries, originalEntries)
+  const unavailable = { ...closed, round: { ...closed.round, status: 'unavailable' }, entries: [] }
+  assert.equal(parseArenaState(unavailable).contentIsNA, true)
+  for (const contentIsNA of [null, 0, 1, 'true', {}, []])
+    assert.throws(() => parseArenaState({ ...closed, contentIsNA }))
+  assert.throws(() => parseArenaState({ ...fixture(), contentIsNA: true }))
+  assert.throws(() => parseArenaState({ ...closed, serverNow: '2026-11-07T20:00:00Z' }))
+  assert.throws(() => parseArenaState({ ...unavailable, serverNow: '2026-11-07T20:00:00Z' }))
+  assert.throws(() => parseArenaState({ ...closed, round: null, entries: [] }))
+})
+
 test('choice feedback preserves legacy unknowns and accepts only explicit booleans or null', () => {
   const state = fixture()
   const match = matchup(entries, [], 1, [])
   state.attempt = {
     id: '40000000-0000-4000-8000-000000000001',
     flips: Array(7).fill(false),
-    choices: [{
-      position: 1,
-      entryA: match.first.id,
-      entryB: match.second.id,
-      selectedEntryId: match.first.id,
-      comparisonType: 'same_image',
-      acceptedAt: state.serverNow,
-    }],
+    choices: [
+      {
+        position: 1,
+        entryA: match.first.id,
+        entryB: match.second.id,
+        selectedEntryId: match.first.id,
+        comparisonType: 'same_image',
+        acceptedAt: state.serverNow,
+      },
+    ],
     completedAt: null,
     championEntryId: null,
   }
@@ -206,4 +226,26 @@ test('results require seven picks, a matching champion and an honest denominator
   const wrongDisplay = structuredClone(state)
   wrongDisplay.attempt.flips[0] = true
   assert.throws(() => parseArenaState(wrongDisplay))
+})
+
+test('entry visibility defaults to visible and only hides individual closed entries', () => {
+  const closed = fixture()
+  closed.serverNow = '2026-11-08T20:00:00Z'
+  closed.round.status = 'expired'
+  delete closed.entries[0].visible
+  assert.equal(parseArenaState(closed).entries[0].visible, true)
+  closed.entries[0].visible = false
+  const parsed = parseArenaState(closed)
+  assert.equal(parsed.entries[0].visible, false)
+  assert.equal(parsed.entries[1].visible, true)
+  assert.equal(parsed.entries[0].imageId, parsed.entries[1].imageId)
+  assert.equal(parsed.entries[0].caption, closed.entries[0].caption)
+  for (const visible of [null, 0, 1, 'false', {}, []]) {
+    const malformed = structuredClone(closed)
+    malformed.entries[0].visible = visible
+    assert.throws(() => parseArenaState(malformed))
+  }
+  const open = fixture()
+  open.entries[0].visible = false
+  assert.throws(() => parseArenaState(open))
 })

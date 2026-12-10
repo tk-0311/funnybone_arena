@@ -28,6 +28,7 @@ export type ArenaHistory = {
 }
 
 export type ArenaDayRecap = {
+  contentIsNA: boolean
   serverNow: string
   today: string
   expiresAt: string
@@ -252,6 +253,7 @@ export function parseArenaHistory(value: unknown): ArenaHistory {
 function parsePick(value: unknown, total: number, maximumRank: number): ArenaTopPick | null {
   if (
     !object(value) ||
+    !(value.visible === undefined || typeof value.visible === 'boolean') ||
     !uuid(value.entryId) ||
     !uuid(value.captionId) ||
     !uuid(value.imageId) ||
@@ -274,12 +276,13 @@ function parsePick(value: unknown, total: number, maximumRank: number): ArenaTop
   } catch {
     return null
   }
-  return value as ArenaTopPick
+  return { ...value, visible: value.visible ?? true } as ArenaTopPick
 }
 
 export function parseArenaDayRecap(value: unknown): ArenaDayRecap {
   if (
     !object(value) ||
+    !(value.contentIsNA === undefined || typeof value.contentIsNA === 'boolean') ||
     !validEnvelope(value) ||
     !isArenaDate(value.day) ||
     value.day > String(value.today) ||
@@ -295,6 +298,8 @@ export function parseArenaDayRecap(value: unknown): ArenaDayRecap {
   const today = value.day === value.today
   const status = value.status as ArenaRecapStatus
   if (
+    (value.contentIsNA === true &&
+      (today || value.roundId === null || ['locked', 'not_published'].includes(status))) ||
     (today && value.finalized) ||
     (['ready', 'empty'].includes(status) && !today && !value.finalized) ||
     (['locked', 'not_published'].includes(status) && value.finalized) ||
@@ -309,7 +314,7 @@ export function parseArenaDayRecap(value: unknown): ArenaDayRecap {
   const entries: ArenaTopPick[] = []
   for (const raw of value.entries) {
     const pick = parsePick(raw, value.total, 3)
-    if (!pick) return invalid('recap')
+    if (!pick || (today && !pick.visible)) return invalid('recap')
     const previous = entries.at(-1)
     const expectedRank = previous?.count === pick.count ? previous.rank : entries.length + 1
     if (pick.rank !== expectedRank || (previous && previous.count < pick.count))
@@ -330,6 +335,7 @@ export function parseArenaDayRecap(value: unknown): ArenaDayRecap {
   const ownChampion =
     value.ownChampion === null ? null : parsePick(value.ownChampion, value.total, 8)
   if (value.ownChampion !== null && ownChampion === null) return invalid('recap')
+  if (today && ownChampion?.visible === false) return invalid('recap')
   if (status === 'ready') {
     if (!entries.length || value.total < 1 || value.ownCompleted !== (ownChampion !== null))
       return invalid('recap')
@@ -352,5 +358,10 @@ export function parseArenaDayRecap(value: unknown): ArenaDayRecap {
         return invalid('recap')
     }
   } else if (entries.length || value.total !== 0 || ownChampion !== null) return invalid('recap')
-  return { ...value, entries, ownChampion } as ArenaDayRecap
+  return {
+    ...value,
+    entries,
+    ownChampion,
+    contentIsNA: value.contentIsNA ?? false,
+  } as ArenaDayRecap
 }

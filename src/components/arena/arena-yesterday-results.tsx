@@ -149,11 +149,13 @@ export function ArenaYesterdayResults() {
           <CalendarDays size={24} aria-hidden="true" />
           <div>
             <p>
-              {data.status === 'not_published'
-                ? 'Yesterday’s Arena wasn’t published.'
-                : data.status === 'empty'
-                  ? 'No one completed yesterday’s Arena.'
-                  : 'Yesterday’s memes are unavailable.'}
+              {data.contentIsNA
+                ? 'Deleted'
+                : data.status === 'not_published'
+                  ? 'Yesterday’s Arena wasn’t published.'
+                  : data.status === 'empty'
+                    ? 'No one completed yesterday’s Arena.'
+                    : 'Yesterday’s memes are unavailable.'}
             </p>
             <p className={styles.secondary}>Visit Arena for today’s bracket.</p>
           </div>
@@ -166,39 +168,13 @@ export function ArenaYesterdayResults() {
             aria-label="Yesterday’s top Arena memes"
           >
             {entries.map((entry) => (
-              <li key={entry.entryId} className={styles.card} data-rank={entry.rank}>
-                <div className={styles.place}>
-                  <span className={styles.rank}>{entry.tied ? `T${entry.rank}` : entry.rank}</span>
-                  {entry.rank === 1 ? (
-                    <Crown size={14} aria-hidden="true" />
-                  ) : (
-                    <Medal size={14} aria-hidden="true" />
-                  )}
-                  <span>
-                    {entry.rank === 1 ? (
-                      entry.tied ? 'Community Co-Champion' : 'Community Champion'
-                    ) : (
-                      <>{entry.tied && 'Tied '}{entry.rank === 2 ? 'second' : 'third'} place</>
-                    )}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className={styles.open}
-                  onClick={(event) => openMeme(entry, event.currentTarget)}
-                  aria-haspopup="dialog"
-                  aria-label={`Preview #${entry.rank}: ${entry.caption}`}
-                >
-                  <RecapPhoto key={`${entry.entryId}:${entry.imageUrl}`} entry={entry} />
-                  <span className={styles.caption}>{entry.caption}</span>
-                </button>
-                <p className={styles.counts}>
-                  <span>
-                    {entry.count.toLocaleString()} champion {entry.count === 1 ? 'pick' : 'picks'}
-                  </span>
-                  <span>{percentage(entry.count, data.total)}%</span>
-                </p>
-              </li>
+              <ArenaYesterdayPick
+                key={entry.entryId}
+                entry={entry}
+                total={data.total}
+                contentIsNA={data.contentIsNA}
+                onOpen={openMeme}
+              />
             ))}
           </ol>
           <footer className={styles.footer}>
@@ -253,14 +229,72 @@ export function ArenaYesterdayResults() {
           period="Yesterday · Final results"
           date={date}
           total={data.total}
+          contentIsNA={data.contentIsNA}
         />
       )}
     </section>
   )
 }
 
-function RecapPhoto({ entry }: { entry: ArenaTopPick }) {
+export function ArenaYesterdayPick({
+  entry,
+  total,
+  contentIsNA = false,
+  onOpen,
+}: {
+  entry: ArenaTopPick
+  total: number
+  contentIsNA?: boolean
+  onOpen: (entry: ArenaTopPick, button: HTMLButtonElement) => void
+}) {
+  const deleted = contentIsNA || entry.visible === false
+  return (
+    <li className={styles.card} data-rank={entry.rank}>
+      <div className={styles.place}>
+        <span className={styles.rank}>{entry.tied ? `T${entry.rank}` : entry.rank}</span>
+        {entry.rank === 1 ? (
+          <Crown size={14} aria-hidden="true" />
+        ) : (
+          <Medal size={14} aria-hidden="true" />
+        )}
+        <span>
+          {entry.rank === 1 ? (
+            entry.tied ? (
+              'Community Co-Champion'
+            ) : (
+              'Community Champion'
+            )
+          ) : (
+            <>
+              {entry.tied && 'Tied '}
+              {entry.rank === 2 ? 'second' : 'third'} place
+            </>
+          )}
+        </span>
+      </div>
+      <button
+        type="button"
+        className={styles.open}
+        onClick={(event) => onOpen(entry, event.currentTarget)}
+        aria-haspopup="dialog"
+        aria-label={`Preview #${entry.rank}: ${deleted ? 'Deleted' : entry.caption}`}
+      >
+        <RecapPhoto key={`${entry.entryId}:${entry.imageUrl}`} entry={entry} deleted={deleted} />
+        {!deleted && <span className={styles.caption}>{entry.caption}</span>}
+      </button>
+      <p className={styles.counts}>
+        <span>
+          {entry.count.toLocaleString()} champion {entry.count === 1 ? 'pick' : 'picks'}
+        </span>
+        <span>{percentage(entry.count, total)}%</span>
+      </p>
+    </li>
+  )
+}
+
+function RecapPhoto({ entry, deleted = false }: { entry: ArenaTopPick; deleted?: boolean }) {
   const [failed, setFailed] = useState(false)
+  if (deleted) return <span className={styles.photoFallback}>Deleted</span>
   return failed ? (
     <span className={styles.photoFallback} role="img" aria-label="Photo unavailable">
       <ImageOff size={24} aria-hidden="true" />

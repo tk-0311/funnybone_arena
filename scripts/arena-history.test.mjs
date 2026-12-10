@@ -26,6 +26,7 @@ const {
 
 const id = (n) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const pick = (n, count, rank, tied = false) => ({
+  visible: true,
   entryId: id(n),
   captionId: id(n + 10),
   imageId: id(n + 20),
@@ -66,6 +67,41 @@ const recap = () => ({
   entries: [pick(1, 42, 1), pick(2, 27, 2), pick(3, 12, 3)],
   ownChampion: pick(2, 27, 2),
   ownCompleted: true,
+})
+
+test('recap N/A metadata defaults off and preserves the historical ranks and champion', () => {
+  assert.equal(parseArenaDayRecap(recap()).contentIsNA, false)
+  const closed = { ...recap(), contentIsNA: true }
+  const parsed = parseArenaDayRecap(closed)
+  assert.equal(parsed.contentIsNA, true)
+  assert.deepEqual(parsed.entries, closed.entries)
+  assert.deepEqual(parsed.ownChampion, closed.ownChampion)
+  assert.equal(parsed.total, closed.total)
+  assert.equal(
+    parseArenaDayRecap({
+      ...closed,
+      status: 'unavailable',
+      entries: [],
+      ownChampion: null,
+      total: 0,
+    }).contentIsNA,
+    true
+  )
+  for (const contentIsNA of [null, 0, 1, 'true', {}, []])
+    assert.throws(() => parseArenaDayRecap({ ...closed, contentIsNA }))
+  assert.throws(() => parseArenaDayRecap({ ...closed, day: closed.today, finalized: false }))
+  assert.throws(() =>
+    parseArenaDayRecap({
+      ...closed,
+      status: 'not_published',
+      roundId: null,
+      entries: [],
+      ownChampion: null,
+      total: 0,
+      ownCompleted: false,
+      finalized: false,
+    })
+  )
 })
 
 test('calendar helpers preserve civil dates, real months and leap years', () => {
@@ -398,4 +434,27 @@ test('history and recap clocks respect both New York DST midnight boundaries', (
     },
   }
   assert.equal(parseArenaHistory(springHistory).today, '2026-03-08')
+})
+
+test('recap visibility is per entry, includes the own champion, and is closed-only', () => {
+  const closed = recap()
+  delete closed.entries[0].visible
+  assert.equal(parseArenaDayRecap(closed).entries[0].visible, true)
+  closed.entries[1].visible = false
+  closed.ownChampion.visible = false
+  closed.entries[0].imageId = closed.entries[1].imageId
+  const parsed = parseArenaDayRecap(closed)
+  assert.equal(parsed.entries[0].visible, true)
+  assert.equal(parsed.entries[1].visible, false)
+  assert.equal(parsed.ownChampion.visible, false)
+  assert.equal(parsed.total, closed.total)
+  for (const visible of [null, 0, 1, 'false', {}, []]) {
+    const malformed = structuredClone(closed)
+    malformed.entries[1].visible = visible
+    assert.throws(() => parseArenaDayRecap(malformed))
+  }
+  assert.throws(() => parseArenaDayRecap({ ...closed, day: closed.today, finalized: false }))
+  const inconsistent = structuredClone(closed)
+  inconsistent.ownChampion.visible = true
+  assert.throws(() => parseArenaDayRecap(inconsistent))
 })

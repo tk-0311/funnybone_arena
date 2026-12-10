@@ -1,6 +1,7 @@
 import { arenaDay, UUID_PATTERN } from './tournament'
 
 export type ArenaTopPick = {
+  visible?: boolean
   entryId: string
   captionId: string
   imageId: string
@@ -13,6 +14,7 @@ export type ArenaTopPick = {
 }
 
 export type ArenaTopPicks = {
+  contentIsNA: boolean
   serverNow: string
   expiresAt: string
   period: 'today' | 'yesterday'
@@ -40,6 +42,7 @@ export function parseArenaTopPicks(value: unknown): ArenaTopPicks {
   }
   if (
     !object(value) ||
+    !(value.contentIsNA === undefined || typeof value.contentIsNA === 'boolean') ||
     !timestamp(value.serverNow) ||
     !timestamp(value.expiresAt) ||
     !['today', 'yesterday'].includes(String(value.period)) ||
@@ -59,6 +62,7 @@ export function parseArenaTopPicks(value: unknown): ArenaTopPicks {
   yesterday.setUTCDate(yesterday.getUTCDate() - 1)
   const expectedDay = value.period === 'today' ? today : yesterday.toISOString().slice(0, 10)
   if (
+    (value.contentIsNA === true && (value.period !== 'yesterday' || value.roundId === null)) ||
     value.day !== expectedDay ||
     Date.parse(value.expiresAt) <= Date.parse(value.serverNow) ||
     arenaDay(new Date(Date.parse(value.expiresAt) - 1)) !== today ||
@@ -70,6 +74,8 @@ export function parseArenaTopPicks(value: unknown): ArenaTopPicks {
   for (const raw of value.entries) {
     if (
       !object(raw) ||
+      !(raw.visible === undefined || typeof raw.visible === 'boolean') ||
+      (raw.visible === false && value.period !== 'yesterday') ||
       !uuid(raw.entryId) ||
       !uuid(raw.captionId) ||
       !uuid(raw.imageId) ||
@@ -100,7 +106,7 @@ export function parseArenaTopPicks(value: unknown): ArenaTopPicks {
       (previous && previous.count === raw.count && (!previous.tied || !raw.tied))
     )
       return invalid()
-    entries.push(raw as ArenaTopPick)
+    entries.push({ ...raw, visible: raw.visible ?? true } as ArenaTopPick)
   }
   if (
     new Set(entries.map((row) => row.entryId)).size !== entries.length ||
@@ -112,7 +118,7 @@ export function parseArenaTopPicks(value: unknown): ArenaTopPicks {
     if (value.roundId === null || !entries.length || Number(value.total) < 1) return invalid()
   } else if (entries.length || value.total !== 0) return invalid()
   if (value.roundId === null && value.status !== 'empty') return invalid()
-  return { ...value, entries } as ArenaTopPicks
+  return { ...value, entries, contentIsNA: value.contentIsNA ?? false } as ArenaTopPicks
 }
 
 export function isArenaDockPath(pathname: string) {

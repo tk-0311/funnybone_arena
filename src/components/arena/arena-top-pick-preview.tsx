@@ -28,6 +28,7 @@ export function ArenaTopPickPreview({
   period,
   date,
   total,
+  contentIsNA = false,
 }: {
   entries: ArenaTopPick[]
   selectedId: string | null
@@ -37,11 +38,14 @@ export function ArenaTopPickPreview({
   period: string
   date: string | undefined
   total: number
+  contentIsNA?: boolean
 }) {
   const index = entries.findIndex((entry) => entry.entryId === selectedId)
   const entry = entries[index]
+  const deleted = contentIsNA || entry?.visible === false
   const open = Boolean(entry)
   const captionKey = entries
+    .filter((row) => !contentIsNA && row.visible !== false)
     .map((row) => row.captionId)
     .sort()
     .join(',')
@@ -67,7 +71,7 @@ export function ArenaTopPickPreview({
   }, [captionKey])
 
   useEffect(() => {
-    if (!open) return
+    if (!open || deleted) return
     let cancelled = false
     setSaved(null)
     setLoadingSaves(true)
@@ -84,10 +88,10 @@ export function ArenaTopPickPreview({
     return () => {
       cancelled = true
     }
-  }, [open, captionKey, saveRevision])
+  }, [open, captionKey, saveRevision, deleted])
 
   async function toggleSave() {
-    if (!entry || !saved || savingRef.current) return
+    if (deleted || !entry || !saved || savingRef.current) return
     const captionId = entry.captionId
     const wasSaved = saved.has(captionId)
     savingRef.current = true
@@ -117,7 +121,7 @@ export function ArenaTopPickPreview({
   }
 
   async function copyLink() {
-    if (!entry) return
+    if (deleted || !entry) return
     try {
       await navigator.clipboard.writeText(
         new URL(`/caption/${entry.captionId}`, window.location.origin).href
@@ -161,39 +165,47 @@ export function ArenaTopPickPreview({
                 {entry.count === 1 ? 'pick' : 'picks'} · {percentage(entry.count, total)}%
               </DialogDescription>
             </DialogHeader>
-            <PreviewPhoto key={`${entry.entryId}:${entry.imageUrl}`} entry={entry} />
-            <p className="text-center text-lg leading-relaxed sm:text-xl">{entry.caption}</p>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button
-                variant="outline"
-                disabled={saved === null || saving}
-                onClick={() => void toggleSave()}
-                aria-pressed={saved?.has(entry.captionId) ?? false}
-              >
-                {saved?.has(entry.captionId) ? (
-                  <Check className="mr-2 h-4 w-4" />
-                ) : (
-                  <Bookmark className="mr-2 h-4 w-4" />
-                )}
-                {loadingSaves
-                  ? 'Loading favorites…'
-                  : saving
-                    ? 'Saving…'
-                    : saved?.has(entry.captionId)
-                      ? 'Saved'
-                      : 'Save to favorites'}
-              </Button>
-              <Button variant="outline" onClick={() => void copyLink()}>
-                <Copy className="mr-2 h-4 w-4" />
-                Copy link
-              </Button>
-              <Button variant="ghost" asChild>
-                <Link href={`/caption/${entry.captionId}`} prefetch={false}>
-                  Open meme
-                </Link>
-              </Button>
-            </div>
-            {!loadingSaves && saved === null && (
+            <PreviewPhoto
+              key={`${entry.entryId}:${entry.imageUrl}`}
+              entry={entry}
+              contentIsNA={deleted}
+            />
+            {!deleted && (
+              <p className="text-center text-lg leading-relaxed sm:text-xl">{entry.caption}</p>
+            )}
+            {!deleted && (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button
+                  variant="outline"
+                  disabled={saved === null || saving}
+                  onClick={() => void toggleSave()}
+                  aria-pressed={saved?.has(entry.captionId) ?? false}
+                >
+                  {saved?.has(entry.captionId) ? (
+                    <Check className="mr-2 h-4 w-4" />
+                  ) : (
+                    <Bookmark className="mr-2 h-4 w-4" />
+                  )}
+                  {loadingSaves
+                    ? 'Loading favorites…'
+                    : saving
+                      ? 'Saving…'
+                      : saved?.has(entry.captionId)
+                        ? 'Saved'
+                        : 'Save to favorites'}
+                </Button>
+                <Button variant="outline" onClick={() => void copyLink()}>
+                  <Copy className="mr-2 h-4 w-4" />
+                  Copy link
+                </Button>
+                <Button variant="ghost" asChild>
+                  <Link href={`/caption/${entry.captionId}`} prefetch={false}>
+                    Open meme
+                  </Link>
+                </Button>
+              </div>
+            )}
+            {!deleted && !loadingSaves && saved === null && (
               <p className="text-center text-sm text-muted-foreground" role="status">
                 Favorites couldn’t load.{' '}
                 <button
@@ -240,14 +252,22 @@ export function ArenaTopPickPreview({
   )
 }
 
-function PreviewPhoto({ entry }: { entry: ArenaTopPick }) {
+function PreviewPhoto({
+  entry,
+  contentIsNA = false,
+}: {
+  entry: ArenaTopPick
+  contentIsNA?: boolean
+}) {
   const [failed, setFailed] = useState(false)
   return (
     <div
       className={`flex min-h-40 items-center justify-center
       overflow-hidden rounded-lg bg-muted/50`}
     >
-      {failed ? (
+      {contentIsNA ? (
+        <p className="p-8 text-sm text-muted-foreground">Deleted</p>
+      ) : failed ? (
         <p className="p-8 text-sm text-muted-foreground" role="status">
           This photo couldn’t be loaded.
         </p>

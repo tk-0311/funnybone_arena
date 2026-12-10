@@ -1,4 +1,5 @@
 export type ArenaEntry = {
+  visible?: boolean
   id: string
   slot: number
   imageId: string
@@ -41,6 +42,7 @@ export type ArenaCommunity = {
 }
 
 export type ArenaState = {
+  contentIsNA: boolean
   serverNow: string
   nextOpensAt: string | null
   round: ArenaRound | null

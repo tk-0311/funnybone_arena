@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
@@ -17,11 +17,13 @@ import { percentage } from '@/lib/arena/tournament'
 import { ArenaTopPickPreview } from './arena-top-pick-preview'
 import styles from './arena-top-picks-dock.module.css'
 
-function PickPhoto({ entry }: { entry: ArenaTopPick }) {
+function PickPhoto({ entry, contentIsNA = false }: { entry: ArenaTopPick; contentIsNA?: boolean }) {
   const [failed, setFailed] = useState(false)
   return (
     <span className={styles.thumbnail}>
-      {failed ? (
+      {contentIsNA || entry.visible === false ? (
+        <span className={styles.photoFallback}>Deleted</span>
+      ) : failed ? (
         <span className={styles.photoFallback} aria-label="Photo unavailable">
           <Crown aria-hidden="true" size={18} />
         </span>
@@ -40,6 +42,47 @@ function PickPhoto({ entry }: { entry: ArenaTopPick }) {
         {entry.tied ? `T${entry.rank}` : entry.rank}
       </span>
     </span>
+  )
+}
+
+export function ArenaTopPickDockItem({
+  entry,
+  total,
+  contentIsNA = false,
+  onOpen,
+}: {
+  entry: ArenaTopPick
+  total: number
+  contentIsNA?: boolean
+  onOpen: (event: MouseEvent<HTMLButtonElement>) => void
+}) {
+  const deleted = contentIsNA || entry.visible === false
+  const caption = deleted ? 'Deleted' : entry.caption
+  return (
+    <button
+      type="button"
+      className={styles.pickLink}
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      title={[caption, `${entry.count} champion picks`, `${percentage(entry.count, total)}%`].join(
+        ' · '
+      )}
+      aria-label={[
+        `${entry.tied ? 'Tied for rank' : 'Rank'} ${entry.rank}: ${caption}.`,
+        `Crowned ${entry.count} times;`,
+        `${percentage(entry.count, total)} percent.`,
+      ].join(' ')}
+    >
+      <PickPhoto entry={entry} contentIsNA={contentIsNA} />
+      <span className={styles.pickCopy}>
+        {!deleted && <span className={styles.caption}>{caption}</span>}
+        <span className={styles.counts}>
+          <Crown size={11} aria-hidden="true" />
+          <span>{entry.count.toLocaleString()}</span>
+          <span className={styles.share}>{percentage(entry.count, total)}%</span>
+        </span>
+      </span>
+    </button>
   )
 }
 
@@ -319,14 +362,18 @@ function Dock({
         )}
         {data?.status === 'empty' && (
           <p className={styles.message}>
-            {data.roundId
-              ? 'No completed Arenas yet. Be one of the first to crown a favorite.'
-              : `${label}’s Arena isn’t available. Try a fresh bracket today.`}
+            {data.contentIsNA
+              ? 'Deleted'
+              : data.roundId
+                ? 'No completed Arenas yet. Be one of the first to crown a favorite.'
+                : `${label}’s Arena isn’t available. Try a fresh bracket today.`}
           </p>
         )}
         {data?.status === 'unavailable' && (
           <p className={styles.message}>
-            These picks are unavailable because some content has changed.
+            {data.contentIsNA
+              ? 'Deleted'
+              : 'These picks are unavailable because some content has changed.'}
           </p>
         )}
         {ready && data && (
@@ -334,35 +381,15 @@ function Dock({
             <ol className={styles.picks} aria-label={`${label}’s top Arena memes`}>
               {data.entries.map((entry) => (
                 <li key={entry.entryId} className={styles.pick}>
-                  <button
-                    type="button"
-                    className={styles.pickLink}
-                    onClick={(event) => {
+                  <ArenaTopPickDockItem
+                    entry={entry}
+                    total={data.total}
+                    contentIsNA={data.contentIsNA}
+                    onOpen={(event) => {
                       selectedButton.current = event.currentTarget
                       setSelectedId(entry.entryId)
                     }}
-                    aria-haspopup="dialog"
-                    title={[
-                      entry.caption,
-                      `${entry.count} champion picks`,
-                      `${percentage(entry.count, data.total)}%`,
-                    ].join(' · ')}
-                    aria-label={[
-                      `${entry.tied ? 'Tied for rank' : 'Rank'} ${entry.rank}: ${entry.caption}.`,
-                      `Crowned ${entry.count} times;`,
-                      `${percentage(entry.count, data.total)} percent.`,
-                    ].join(' ')}
-                  >
-                    <PickPhoto entry={entry} />
-                    <span className={styles.pickCopy}>
-                      <span className={styles.caption}>{entry.caption}</span>
-                      <span className={styles.counts}>
-                        <Crown size={11} aria-hidden="true" />
-                        <span>{entry.count.toLocaleString()}</span>
-                        <span className={styles.share}>{percentage(entry.count, data.total)}%</span>
-                      </span>
-                    </span>
-                  </button>
+                  />
                 </li>
               ))}
             </ol>
@@ -430,6 +457,7 @@ function Dock({
         period={label}
         date={date ?? undefined}
         total={data?.total ?? 0}
+        contentIsNA={data?.contentIsNA ?? false}
       />
     </aside>
   )
