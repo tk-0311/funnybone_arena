@@ -12,6 +12,9 @@ declare
   player_id uuid := gen_random_uuid();
   anonymous_id uuid := gen_random_uuid();
   missing_id uuid := gen_random_uuid();
+  experiment_id uuid := gen_random_uuid();
+  revision_id uuid := gen_random_uuid();
+  week_id uuid := gen_random_uuid();
   payload jsonb;
   expected_days jsonb;
   n integer;
@@ -38,7 +41,9 @@ begin
   perform set_config('request.jwt.claim.sub',admin_id::text,true);
   set local role authenticated;
   payload:=public.arena_admin_calendar();
-  if payload<>jsonb_build_object('today',v_today,'days','[]'::jsonb) then
+  if payload<>jsonb_build_object(
+    'today',v_today,'days','[]'::jsonb,'scheduledExperimentDays','[]'::jsonb
+  ) then
     raise exception 'Empty calendar invented deployments: %',payload;
   end if;
   reset role;
@@ -55,13 +60,29 @@ begin
       (v_week_start-30,'draft',true),
       (v_week_start,'published',true),
       (v_week_end,'published',true),
-      (v_week_end+1,'published',true)
+      (v_week_end+1,'published',true),
+      (v_week_end+2,'published',true),
+      (v_week_end+3,'draft',true),
+      (v_week_end+4,'unavailable',true),
+      (v_week_end+8,'published',true)
     ) q(day,status,visible);
+  insert into arena_private.experiments(id,name,target_weeks,minimum_voters)
+    values(experiment_id,'Scheduled test experiment',1,1);
+  insert into arena_private.experiment_revisions(id,experiment_id,number,settings)
+    values(revision_id,experiment_id,1,'{}'::jsonb);
+  insert into arena_private.experiment_weeks(id,experiment_id,revision_id,start_day,days)
+    values(week_id,experiment_id,revision_id,v_week_end+2,'[]'::jsonb);
+  insert into arena_private.experiment_days(round_id,week_id,day)
+    select id,week_id,canonical_day from arena_private.rounds
+    where canonical_day in (v_week_end+2,v_week_end+3,v_week_end+4,v_week_end+8);
   expected_days:=jsonb_build_array(v_week_start-800,v_week_start-400,v_week_start-31,v_week_start,v_week_end);
   set local role authenticated;
   payload:=public.arena_admin_calendar();
-  if payload<>jsonb_build_object('today',v_today,'days',expected_days) then
-    raise exception 'Calendar lost history, order or visibility boundaries: %',payload;
+  if payload<>jsonb_build_object(
+    'today',v_today,'days',expected_days,
+    'scheduledExperimentDays',jsonb_build_array(v_week_end+2,v_week_end+8)
+  ) then
+    raise exception 'Calendar lost history, order or scheduled experiment visibility boundaries: %',payload;
   end if;
   reset role;
 

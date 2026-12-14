@@ -39,6 +39,7 @@ done
 "${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261213222833_arena_experiment_candidates.sql"
 "${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261213222842_arena_experiment_generation_recovery.sql"
 "${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261213233036_arena_prompt_generation.sql"
+"${arena_psql[@]}" -f "$arena_repo/supabase/migrations/20261214022924_arena_admin_calendar_scheduled_experiments.sql"
 "${arena_psql[@]}" -f "$arena_repo/scripts/arena-db.test.sql"
 "${arena_psql[@]}" -f "$arena_repo/scripts/arena-top-picks-db.test.sql"
 "${arena_psql[@]}" -f "$arena_repo/scripts/arena-history-db.test.sql"
