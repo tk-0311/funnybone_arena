@@ -88,9 +88,7 @@ export function ArenaClient({
   const [pending, setPending] = useState<{
     position: number
     entryId: string
-    neitherFunny: boolean
   } | null>(null)
-  const [neitherFunny, setNeitherFunny] = useState(false)
   const busyRef = useRef(false)
   const [photoError, setPhotoError] = useState(false)
   const [loadedPhotos, setLoadedPhotos] = useState<Set<string>>(() => new Set())
@@ -143,7 +141,6 @@ export function ArenaClient({
       if (result.ok) {
         setState(result.state)
         setPending(null)
-        setNeitherFunny(false)
         if (clearPending) {
           setPhotoError(false)
           setLoadedPhotos(new Set())
@@ -168,8 +165,8 @@ export function ArenaClient({
 
   async function choose(entryId: string) {
     if (!round || busyRef.current || photoError || !photosReady || pending) return
-    setPending({ position, entryId, neitherFunny })
-    await perform(() => submitArenaChoice(round.id, position, entryId, neitherFunny))
+    setPending({ position, entryId })
+    await perform(() => submitArenaChoice(round.id, position, entryId))
   }
 
   const refresh = () => perform(() => refreshArenaRound(round?.id ?? null), true)
@@ -197,9 +194,7 @@ export function ArenaClient({
             variant="outline"
             disabled={busy}
             onClick={() =>
-              perform(() =>
-                submitArenaChoice(round.id, pending.position, pending.entryId, pending.neitherFunny)
-              )
+              perform(() => submitArenaChoice(round.id, pending.position, pending.entryId))
             }
           >
             Retry this pick
@@ -572,22 +567,6 @@ export function ArenaClient({
                 onUnavailable={() => setPhotoError(true)}
               />
             )}
-            <div className="mb-4 rounded-xl bg-muted/50 p-3">
-              <label className="flex cursor-pointer items-center gap-3 text-sm font-medium">
-                <input
-                  type="checkbox"
-                  checked={neitherFunny}
-                  disabled={blocked}
-                  onChange={(event) => setNeitherFunny(event.target.checked)}
-                  aria-describedby="arena-neither-funny-help"
-                  className="h-4 w-4 accent-primary"
-                />
-                Neither is funny
-              </label>
-              <p id="arena-neither-funny-help" className="mt-1 pl-7 text-xs text-muted-foreground">
-                Check this if neither made you laugh, then pick one to advance.
-              </p>
-            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {[currentMatch.first, currentMatch.second].map((entry, i) => (
                 <motion.button

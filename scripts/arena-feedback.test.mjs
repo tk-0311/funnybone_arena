@@ -15,7 +15,7 @@ const transpile = (file) => ts.transpileModule(
 const roundId = '30000000-0000-4000-8000-000000000001'
 const entryId = '20000000-0000-4000-8000-000000000001'
 
-test('choice action submits feedback atomically and rejects absent or malformed feedback', async () => {
+test('choice action sends only the round, position, and selected entry', async () => {
   const calls = []
   const exports = {}
   new Function('require', 'exports', transpile('../src/app/actions/arena/index.ts'))((name) => {
@@ -26,19 +26,17 @@ test('choice action submits feedback atomically and rejects absent or malformed 
     if (name === '@/utils/supabase/server') return {}
     throw new Error(`Unexpected import ${name}`)
   }, exports)
-  for (const feedback of [true, false]) {
-    assert.equal((await exports.submitArenaChoice(roundId, 1, entryId, feedback)).ok, true)
-    assert.deepEqual(calls.at(-1), ['arena_submit_choice', {
-      p_round_id: roundId,
-      p_position: 1,
-      p_selected_entry_id: entryId,
-      p_neither_funny: feedback,
-    }])
+  assert.equal((await exports.submitArenaChoice(roundId, 1, entryId)).ok, true)
+  assert.deepEqual(calls, [['arena_submit_choice', {
+    p_round_id: roundId,
+    p_position: 1,
+    p_selected_entry_id: entryId,
+  }]])
+  for (const args of [['invalid', 1, entryId], [roundId, 1, 'invalid'], [roundId, 0, entryId],
+    [roundId, 8, entryId], [roundId, 1.5, entryId]]) {
+    assert.equal((await exports.submitArenaChoice(...args)).ok, false)
   }
-  for (const feedback of [undefined, null, 0, 1, 'false', {}, []]) {
-    assert.equal((await exports.submitArenaChoice(roundId, 1, entryId, feedback)).ok, false)
-  }
-  assert.equal(calls.length, 2)
+  assert.equal(calls.length, 1)
 })
 
 const initialState = () => ({
@@ -110,7 +108,7 @@ function nodes(tree) {
   return [tree, ...nodes(tree.props?.children)]
 }
 
-test('neither-funny feedback stays with an uncertain pick on retry and resets after advancement', async () => {
+test('Arena offers two picks and retries the same entry after an uncertain save', async () => {
   const calls = []
   const render = clientWith(async (...args) => {
     calls.push(args)
@@ -119,7 +117,7 @@ test('neither-funny feedback stays with an uncertain pick on retry and resets af
     const match = matchup(state.entries, [], 1, [])
     state.attempt.choices.push({
       position: 1, entryA: match.first.id, entryB: match.second.id,
-      selectedEntryId: args[2], neitherFunny: args[3],
+      selectedEntryId: args[2], neitherFunny: null,
       acceptedAt: state.serverNow, comparisonType: 'same_image',
     })
     return { ok: true, state }
@@ -127,27 +125,25 @@ test('neither-funny feedback stays with an uncertain pick on retry and resets af
   let tree = render()
   nodes(tree).find((node) => typeof node.props?.onLoaded === 'function').props.onLoaded()
   tree = render()
-  const checkbox = nodes(tree).find((node) => node.type === 'input')
-  assert.equal(checkbox.props.disabled, false)
-  checkbox.props.onChange({ target: { checked: true } })
+  assert.equal(nodes(tree).some((node) => node.type === 'input'), false)
+  const choices = nodes(tree).filter((node) => node.type === 'motion.button')
+  assert.equal(choices.length, 2)
+  assert.ok(choices.every((node) => !node.props.disabled))
+  await choices[0].props.onClick()
   tree = render()
-  await nodes(tree).find((node) => node.type === 'motion.button').props.onClick()
-  tree = render()
-  assert.deepEqual(calls, [[roundId, 1, entryId, true]])
-  const pendingCheckbox = nodes(tree).find((node) => node.type === 'input')
-  assert.equal(pendingCheckbox.props.checked, true)
-  assert.equal(pendingCheckbox.props.disabled, true)
+  assert.deepEqual(calls, [[roundId, 1, entryId]])
   assert.ok(nodes(tree).filter((node) => node.type === 'motion.button')
     .every((node) => node.props.disabled))
   await nodes(tree).find((node) => node.type === 'Button' &&
     node.props.children === 'Retry this pick').props.onClick()
   assert.deepEqual(calls[1], calls[0])
   tree = render()
-  assert.equal(nodes(tree).find((node) => node.type === 'input').props.checked, false)
-  assert.equal(nodes(tree).find((node) => node.type === 'input').props.disabled, false)
+  assert.ok(nodes(tree).some((node) => node.props?.['aria-label'] === '1 of 7 picks saved'))
+  assert.ok(nodes(tree).filter((node) => node.type === 'motion.button')
+    .every((node) => !node.props.disabled))
 })
 
-test('an unchecked matchup records explicit false while preserving the preferred entry', async () => {
+test('choosing the second caption submits that entry directly', async () => {
   const calls = []
   const render = clientWith(async (...args) => {
     calls.push(args)
@@ -158,5 +154,5 @@ test('an unchecked matchup records explicit false while preserving the preferred
   tree = render()
   const second = nodes(tree).filter((node) => node.type === 'motion.button')[1]
   await second.props.onClick()
-  assert.deepEqual(calls, [[roundId, 1, initialState().entries[1].id, false]])
+  assert.deepEqual(calls, [[roundId, 1, initialState().entries[1].id]])
 })

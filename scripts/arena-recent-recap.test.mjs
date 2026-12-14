@@ -13,7 +13,7 @@ new Function('require', 'exports', transpile('../src/lib/arena/history.ts'))(
   () => ({ arenaDay, UUID_PATTERN }),
   domain
 )
-const actionSource = transpile('../src/app/actions/arena/yesterday.ts')
+const actionSource = transpile('../src/app/actions/arena/recent-recap.ts')
 
 function actionWith({ histories, recaps }) {
   const requestedDays = []
@@ -39,17 +39,28 @@ function actionWith({ histories, recaps }) {
     if (name === '@/lib/arena/history') return domain
     throw new Error(`Unexpected import ${name}`)
   }, exports)
-  return { run: exports.fetchYesterdayArenaRecap, requestedDays, historyCalls: () => historyCalls }
+  return { run: exports.fetchRecentArenaRecap, requestedDays, historyCalls: () => historyCalls }
 }
 
-const historyFor = (today) => ({ ok: true, data: { today } })
-const recapFor = (day, today, status = 'ready') => ({ ok: true, data: { day, today, status } })
+const historyFor = (today, completedDays = []) => ({ ok: true, data: { today, completedDays } })
+const recapFor = (day, today, status = 'ready', ownCompleted = day === today) => ({
+  ok: true,
+  data: { day, today, status, ownCompleted },
+})
 
-test('yesterday selection uses the trusted server day even after completing today', async () => {
-  const recap = recapFor('2026-11-23', '2026-11-24')
-  const completedToday = historyFor('2026-11-24')
-  completedToday.data.completedDays = ['2026-11-23', '2026-11-24']
+test('today’s results replace yesterday’s after the current Arena is complete', async () => {
+  const recap = recapFor('2026-11-24', '2026-11-24')
+  const completedToday = historyFor('2026-11-24', ['2026-11-23', '2026-11-24'])
   const action = actionWith({ histories: [completedToday], recaps: [recap] })
+  assert.equal(await action.run(), recap)
+  assert.deepEqual(action.requestedDays, ['2026-11-24'])
+  assert.equal(action.historyCalls(), 1)
+})
+
+test('an unfinished current Arena still shows yesterday’s results', async () => {
+  const recap = recapFor('2026-11-23', '2026-11-24')
+  const history = historyFor('2026-11-24', ['2026-11-23'])
+  const action = actionWith({ histories: [history], recaps: [recap] })
   assert.equal(await action.run(), recap)
   assert.deepEqual(action.requestedDays, ['2026-11-23'])
   assert.equal(action.historyCalls(), 1)
@@ -79,6 +90,39 @@ test('midnight rollover retries once and returns the new yesterday', async () =>
   assert.equal(await action.run(), fresh)
   assert.deepEqual(action.requestedDays, ['2026-11-23', '2026-11-24'])
   assert.equal(action.historyCalls(), 2)
+})
+
+test('a completed day can become yesterday between the history and recap reads', async () => {
+  const beforeMidnight = historyFor('2026-11-24', ['2026-11-24'])
+  const afterMidnight = historyFor('2026-11-25', ['2026-11-24'])
+  const previousResponse = recapFor('2026-11-24', '2026-11-25')
+  const freshResponse = recapFor('2026-11-24', '2026-11-25')
+  const action = actionWith({
+    histories: [beforeMidnight, afterMidnight],
+    recaps: [previousResponse, freshResponse],
+  })
+  assert.equal(await action.run(), freshResponse)
+  assert.deepEqual(action.requestedDays, ['2026-11-24', '2026-11-24'])
+})
+
+test('a conflicting completion read requires a new date selection', async () => {
+  const today = '2026-11-24'
+  const yesterday = '2026-11-23'
+  const fallback = recapFor(yesterday, today)
+  const action = actionWith({
+    histories: [historyFor(today, [today]), historyFor(today)],
+    recaps: [recapFor(today, today, 'locked', false), fallback],
+  })
+  assert.equal(await action.run(), fallback)
+  assert.deepEqual(action.requestedDays, [today, yesterday])
+})
+
+test('today’s withdrawn result remains unavailable for a user who finished the bracket', async () => {
+  const day = '2026-11-24'
+  const withdrawn = recapFor(day, day, 'unavailable')
+  const action = actionWith({ histories: [historyFor(day, [day])], recaps: [withdrawn] })
+  assert.equal(await action.run(), withdrawn)
+  assert.deepEqual(action.requestedDays, [day])
 })
 
 test('repeated rollover or a mismatched result fails closed after two reads', async () => {

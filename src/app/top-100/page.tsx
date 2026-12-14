@@ -29,7 +29,7 @@ import { CaptionModal } from "@/components/ui/caption-modal";
 import { BookmarkButton } from "@/components/ui/bookmark-button";
 import { Top100CaptionImage } from "@/components/top-100-caption-image";
 
-import { ArenaYesterdayResults } from "@/components/arena/arena-yesterday-results";
+import { ArenaRecentResults } from "@/components/arena/arena-recent-results";
 import { notifyCaptionSaveChanged, subscribeCaptionSaveChanges } from "@/lib/caption-save-events";
 
 // functions to load in our pregenrated thumbnails
@@ -305,7 +305,7 @@ export default function PopularCaptionsPage() {
   if (isLoading) {
     return (
       <>
-      <ArenaYesterdayResults />
+      <ArenaRecentResults />
       <div className="container mx-auto px-4">
         <div
           className="flex justify-center mb-8 relative"
@@ -347,7 +347,7 @@ export default function PopularCaptionsPage() {
 
   return (
     <>
-    <ArenaYesterdayResults />
+    <ArenaRecentResults />
     <div className="container mx-auto px-1 py-1">
       {/* Mobile-only Get Crackd Box */}
       <div className="block sm:hidden w-full mb-8">

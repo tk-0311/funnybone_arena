@@ -22,6 +22,8 @@ grant select,insert,update on public.profiles to authenticated;
 create table public.images(id uuid primary key, url text, image_description text, is_public boolean, is_common_use boolean);
 create table public.captions(id uuid primary key, image_id uuid references public.images(id) on delete cascade,
   content text, is_public boolean, caption_request_id bigint, llm_prompt_chain_id bigint, humor_flavor_id bigint,
+  profile_id uuid references public.profiles(id),created_by_user_id uuid references public.profiles(id),
+  modified_by_user_id uuid references public.profiles(id),metadata jsonb,
   like_count integer not null default 0);
 create table public.caption_votes(id uuid primary key, vote_value integer);
 insert into auth.users(id,is_anonymous) values

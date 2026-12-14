@@ -52,18 +52,18 @@ older overlapping loads, account changes reset the history hub, and pending/unkn
 keeps save actions disabled until the collection is confirmed. History and recap reads wait for
 that parent refresh, so returning to the tab refreshes the collection before its Arena data.
 
-## Permanent Yesterday's Arena on the home feed
+## Recent Arena results on the home feed
 
-`ArenaYesterdayResults` adds an always-present recap section above the home and Top 100 feeds,
+`ArenaRecentResults` adds a recap section above the home and Top 100 feeds,
 including the period-filter routes and legacy `/top-100` page. It is separate from the feed's
 client loading/filter branches. The older floating dock is excluded on these routes and remains
 available on the other supported meme pages.
 
-`fetchYesterdayArenaRecap()` reuses the existing authenticated history/recap RPCs without a new
-database migration. It derives yesterday from the validated database New York day and checks
-it remains yesterday relative to the recap's returned server day, retrying once across midnight.
-Completing today's Arena never switches this section to today's results. Focus/visibility and
-the server-provided New York midnight boundary refresh the section and close stale previews.
+`fetchRecentArenaRecap()` uses the existing authenticated history and recap RPCs. It selects
+today's provisional recap after the signed-in user completes today's Arena. Otherwise it selects
+yesterday's final recap. Both reads use the database's New York day and retry selection once
+if they cross midnight. Focus, visibility changes, and the server-provided New York midnight
+boundary refresh the section and close stale previews.
 
 The section has explicit loading, sign-in, failed/retry, unpublished-day, zero-completion and
 unavailable-content states. Ready results show all positive entries within ranks 1–3, including

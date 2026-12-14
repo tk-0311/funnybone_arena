@@ -91,8 +91,8 @@ const dock = component('../src/components/arena/arena-top-picks-dock.tsx', {
   '@/lib/arena/top-picks': {},
   './arena-top-pick-preview': preview,
 })
-const yesterday = component('../src/components/arena/arena-yesterday-results.tsx', {
-  '@/app/actions/arena/yesterday': {},
+const recentResults = component('../src/components/arena/arena-recent-results.tsx', {
+  '@/app/actions/arena/recent-recap': {},
   '@/lib/arena/history': {},
   './arena-top-pick-preview': preview,
 })
@@ -291,10 +291,10 @@ const visiblePick = {
   visible: true,
 }
 
-test('dock and yesterday delete one card while retaining its same-image neighbor', () => {
+test('dock and recent results hide one card while retaining its same-image neighbor', () => {
   for (const [Component, props] of [
     [dock.ArenaTopPickDockItem, { onOpen() {} }],
-    [yesterday.ArenaYesterdayPick, { onOpen() {} }],
+    [recentResults.ArenaRecapPick, { onOpen() {} }],
   ]) {
     const hidden = htmlFor(Component, { ...props, entry: hiddenPick, total: 3 })
     assert.ok(!hidden.includes(hiddenPick.caption))
@@ -306,6 +306,53 @@ test('dock and yesterday delete one card while retaining its same-image neighbor
     assert.ok(visible.includes(visiblePick.imageUrl))
     assert.ok(!visible.includes('Deleted'))
   }
+})
+
+test('the featured recap labels today’s open results and yesterday’s final results correctly', () => {
+  const roundId = id(50)
+  function renderRecap(day, finalized) {
+    const result = {
+      ok: true,
+      data: {
+        day,
+        today: '2026-12-09',
+        roundId,
+        status: 'ready',
+        finalized,
+        total: 2,
+        entries: [pick],
+        ownChampion: null,
+      },
+    }
+    let firstState = true
+    const view = component('../src/components/arena/arena-recent-results.tsx', {
+      '@/app/actions/arena/recent-recap': {},
+      '@/lib/arena/history': { formatArenaDate: (value) => value },
+      './arena-top-pick-preview': preview,
+      react: {
+        ...React,
+        useState(initial) {
+          if (!firstState) return React.useState(initial)
+          firstState = false
+          return React.useState(result)
+        },
+      },
+    })
+    return htmlFor(view.ArenaRecentResults, {})
+  }
+
+  const today = renderRecap('2026-12-09', false)
+  assert.match(today, /Today’s Arena/)
+  assert.match(today, /Results so far/)
+  assert.match(today, /Voting open/)
+  assert.ok(today.includes(`href="/arena/${roundId}/results"`))
+  assert.doesNotMatch(today, /Final results|Play today’s Arena/)
+
+  const yesterday = renderRecap('2026-12-08', true)
+  assert.match(yesterday, /Yesterday’s Arena/)
+  assert.match(yesterday, /Final results/)
+  assert.match(yesterday, /Voting closed/)
+  assert.match(yesterday, /Play today’s Arena/)
 })
 
 test('preview suppresses only the deleted card’s content and source controls', () => {

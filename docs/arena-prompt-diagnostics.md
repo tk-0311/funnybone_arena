@@ -1,20 +1,14 @@
 # Arena joke prompt diagnostics
 
-This feature adds same-image caption preference breakdowns by image category and
-primary joke technique, plus independent “Neither is funny” feedback. The existing
-prompt-version win-rate work remains separate.
+These diagnostics show same-image caption preferences by image category and primary
+joke technique, along with historical “Neither is funny” feedback.
 
 ## Player feedback
 
-For each matchup, a player may check **Neither is funny** before choosing the entry
-to advance. The check records that both entries failed to make the player laugh;
-the selected entry still records a relative preference. Checking the box does not
-eliminate entries, pick a random winner, or change the seven-pick bracket.
-
-The selection and feedback are accepted in one transaction. Unchecked picks from
-the new client record `false`. Legacy picks record `NULL`, meaning the feedback
-option was not collected. A failed request can be retried with its original
-selection and feedback; a conflicting resubmission cannot rewrite an accepted pick.
+Players choose one entry to advance in each matchup. The participant screen uses the
+three-argument choice endpoint, which records the preference with `NULL` feedback.
+Earlier picks with the checkbox can carry `true` or `false` feedback. A failed
+request can be retried with its original selection.
 
 ## Reports and labels
 
@@ -27,8 +21,7 @@ remain excluded because they compare different images.
   divided by the number of actual encounters involving those captions. If both
   captions belong to the same group, that matchup contributes one win and two
   encounters. This is relative preference, even when both were marked unfunny.
-- **Neither rate** is flagged comparisons divided by comparisons collected with the
-  new feedback option. Legacy `NULL` feedback is excluded, not counted as `false`.
+- **Neither rate** is flagged comparisons divided by comparisons with recorded feedback.
   The summary includes all tournament stages. Each breakdown row includes only
   same-image comparisons involving that category/technique and prompt group, with
   each matchup counted once within a row even if both captions share its labels.
@@ -78,11 +71,10 @@ feedback (`NULL`); the rollout did not change existing rounds or votes.
 - Preference exports include nullable feedback and current entry labels alongside
   their existing source snapshots and actual chosen/rejected content.
 
-Install the migration in any other target environment before deploying the new
-participant client; the new client requires the four-argument feedback RPC.
-Chucklesome uses scoped application RPC types for the reporting endpoints until a
-full schema regeneration. Do not use Chucklesome’s old hardcoded type-generation
-project to target Arena.
+The diagnostics migration supplies the reporting and labeling RPCs for Chucklesome.
+Chucklesome uses scoped application RPC types for those endpoints until a full schema
+regeneration. Do not use Chucklesome’s old hardcoded type-generation project to
+target Arena.
 
 `bash scripts/test-arena-db.sh` applies the full migration sequence to disposable
 local PostgreSQL and exercises legacy compatibility, feedback transactions,

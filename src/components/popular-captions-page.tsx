@@ -2,7 +2,7 @@ import { fetchPopularCaptionsAction } from "@/app/actions/captions/fetch-popular
 import { fetchUserCaptionVotesAction } from "@/app/actions/captions";
 import { checkAuthStatusAction } from "@/app/actions/auth/check-auth-status";
 import PopularCaptionsPageClient from "@/components/popular-captions-page-client";
-import { ArenaYesterdayResults } from "@/components/arena/arena-yesterday-results";
+import { ArenaRecentResults } from "@/components/arena/arena-recent-results";
 
 type PopularCaptionsFilter = "all" | "year" | "past30" | "week";
 
@@ -45,7 +45,7 @@ export default async function PopularCaptionsPage({
 
   return (
     <>
-      <ArenaYesterdayResults key={auth.userId ?? 'signed-out'} />
+      <ArenaRecentResults key={auth.userId ?? 'signed-out'} />
       <PopularCaptionsPageClient
         initialFilter={initialFilter}
         pastWeekHref={pastWeekHref}

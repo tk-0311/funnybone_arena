@@ -165,6 +165,42 @@ saved content changes. Scheduling freezes local snapshots only; the prototype
 does not generate captions, write database records, publish rounds or collect
 experiment votes.
 
+## Weekly A/B experiments
+
+In Chucklesome, open **Arena → Experiments**. Set a planned duration and a
+minimum unique-voter target. Each pool can use saved captions, a Humor Flavor,
+or a saved Nonchalant prompt chain and output step. The Humor Flavor option
+uses an accessible study and its caption job worker. The Nonchalant option
+generates the 28 images in one job per chain revision. If both pools use the
+same chain revision, select different output steps to get both variants from
+one job.
+One plan prepares 28 shared images across seven days. Review each day and publish
+the entire week in a single transaction. Each experiment day occupies the usual
+New York daily Arena slot, so an existing lineup on any of the seven dates
+blocks the full publication.
+
+Build another week under the same revision to continue collecting results.
+When a source or the image reuse policy changes, save a new revision with a
+change note. Existing weeks keep their pinned image and caption IDs. **Download
+experiment data** exports the lineup and revision manifest plus accepted
+same-image picks with experiment-scoped participant pseudonyms. The week, day,
+and revision views show A/B counts and unique voters at the selected level.
+
+Apply the three `20261213*_arena_experiment*.sql` migrations in order on the
+database shared by Chucklesome and Funnybone. For generated tests, configure
+Chucklesome's caption API to use the same project's legacy caption job worker.
+The worker's saved task configuration and caption IDs must match the selected
+revision before publication can promote those captions. The saved-caption flow
+uses the existing Arena image and caption schema.
+
+For the Nonchalant source, apply
+[the Arena prompt generation migration](../supabase/migrations/20261213233036_arena_prompt_generation.sql)
+and run Chucklesome and Nonchalant against the same Supabase project. The
+Nonchalant server saves completed output as private Arena captions under the
+signed-in superadmin. Publication validates the selected output against the
+saved image, chain revision, step, and generation job, then promotes the
+reviewed captions with the week in one transaction.
+
 ## Research data
 
 `arena_export_preferences` requires superadmin access and contains actual direct comparisons, accepted timestamps, display order, internal participant IDs, completion state, chosen/rejected content and stored source references. It never manufactures a champion-versus-everyone ranking.

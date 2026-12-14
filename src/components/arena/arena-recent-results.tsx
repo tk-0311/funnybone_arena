@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { CalendarDays, Crown, ImageOff, Medal, RefreshCw, Trophy } from 'lucide-react'
-import { fetchYesterdayArenaRecap } from '@/app/actions/arena/yesterday'
+import { fetchRecentArenaRecap } from '@/app/actions/arena/recent-recap'
 import { formatArenaDate, type ArenaDayRecapResult } from '@/lib/arena/history'
 import type { ArenaTopPick } from '@/lib/arena/top-picks'
 import { percentage } from '@/lib/arena/tournament'
 import { ArenaTopPickPreview } from './arena-top-pick-preview'
-import styles from './arena-yesterday-results.module.css'
+import styles from './arena-recent-results.module.css'
 
-export function ArenaYesterdayResults() {
+export function ArenaRecentResults() {
   const [result, setResult] = useState<ArenaDayRecapResult | null>(null)
   const [revision, setRevision] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -24,7 +24,7 @@ export function ArenaYesterdayResults() {
   useEffect(() => {
     let cancelled = false
     const sequence = ++requestSequence.current
-    void fetchYesterdayArenaRecap()
+    void fetchRecentArenaRecap()
       .then((response) => {
         if (!cancelled && sequence === requestSequence.current) setResult(response)
       })
@@ -81,6 +81,14 @@ export function ArenaYesterdayResults() {
   const authRequired = result && !result.ok && result.reason === 'auth'
   const failed = result && !result.ok && result.reason !== 'auth'
   const ready = data?.status === 'ready'
+  const today = data !== null && data.day === data.today
+  const period = today ? 'Today' : 'Yesterday'
+  const headingText = data ? `${period}’s Arena` : 'Arena results'
+  const resultLabel = data?.finalized ? 'Final results' : 'Results so far'
+  const championRank = data?.ownChampion
+    ? `${data.finalized ? 'finished' : 'is currently'} ${data.ownChampion.tied ? 'tied at ' : ''}#${data.ownChampion.rank}`
+    : null
+  const resultsLink = today && data.roundId ? `/arena/${data.roundId}/results` : '/arena'
   const date = data
     ? formatArenaDate(data.day, {
         month: 'long',
@@ -95,41 +103,41 @@ export function ArenaYesterdayResults() {
   }
 
   return (
-    <section className={styles.root} aria-labelledby="arena-yesterday-title" aria-busy={!result}>
+    <section className={styles.root} aria-labelledby="arena-recent-title" aria-busy={!result}>
       <header className={styles.header}>
         <div>
           <p className={styles.kicker}>
             <Trophy size={14} aria-hidden="true" />
             Community champions
           </p>
-          <h2 id="arena-yesterday-title" ref={heading} tabIndex={-1} className={styles.title}>
-            Yesterday’s Arena
+          <h2 id="arena-recent-title" ref={heading} tabIndex={-1} className={styles.title}>
+            {headingText}
           </h2>
           {(date || ready) && (
             <p className={styles.context}>
               {date}
               {ready &&
-                `${date ? ' · ' : ''}Final results · ${data.total.toLocaleString()} completed ` +
+                `${date ? ' · ' : ''}${resultLabel} · ${data.total.toLocaleString()} completed ` +
                   `${data.total === 1 ? 'Arena' : 'Arenas'}`}
             </p>
           )}
         </div>
-        <Link href="/arena" className={styles.play}>
-          Play today’s Arena
+        <Link href={resultsLink} className={styles.play}>
+          {today ? 'View today’s results' : 'Play today’s Arena'}
         </Link>
       </header>
 
       {!result && (
         <div className={styles.message} role="status">
           <RefreshCw className="h-5 w-5 animate-spin" aria-hidden="true" />
-          Loading yesterday’s results…
+          Loading Arena results…
         </div>
       )}
       {authRequired && (
         <div className={styles.message}>
           <CalendarDays size={24} aria-hidden="true" />
           <div>
-            <p>Sign in to see yesterday’s results.</p>
+            <p>Sign in to see Arena results.</p>
             <Link href="/login" className={styles.textLink}>
               Sign in
             </Link>
@@ -138,7 +146,7 @@ export function ArenaYesterdayResults() {
       )}
       {failed && (
         <div className={styles.message} role="status">
-          <p>Yesterday’s results couldn’t load.</p>
+          <p>Arena results couldn’t load.</p>
           <button className={styles.textLink} onClick={() => setRevision((value) => value + 1)}>
             Try again
           </button>
@@ -152,10 +160,10 @@ export function ArenaYesterdayResults() {
               {data.contentIsNA
                 ? 'Deleted'
                 : data.status === 'not_published'
-                  ? 'Yesterday’s Arena wasn’t published.'
+                  ? `${period}’s Arena wasn’t published.`
                   : data.status === 'empty'
-                    ? 'No one completed yesterday’s Arena.'
-                    : 'Yesterday’s memes are unavailable.'}
+                    ? `No one completed ${period.toLowerCase()}’s Arena.`
+                    : `${period}’s memes are unavailable.`}
             </p>
             <p className={styles.secondary}>Visit Arena for today’s bracket.</p>
           </div>
@@ -165,10 +173,10 @@ export function ArenaYesterdayResults() {
         <>
           <ol
             className={`${styles.podium} ${centered ? styles.centered : ''}`}
-            aria-label="Yesterday’s top Arena memes"
+            aria-label={`${period}’s top Arena memes`}
           >
             {entries.map((entry) => (
-              <ArenaYesterdayPick
+              <ArenaRecapPick
                 key={entry.entryId}
                 entry={entry}
                 total={data.total}
@@ -178,28 +186,30 @@ export function ArenaYesterdayResults() {
             ))}
           </ol>
           <footer className={styles.footer}>
-            <p>Voting closed · Champion picks from completed Arenas</p>
+            <p>
+              {data.finalized ? 'Voting closed' : 'Voting open'} · Champion picks from completed
+              Arenas
+            </p>
             <button
               type="button"
               className={styles.textLink}
               aria-expanded={expanded}
-              aria-controls="arena-yesterday-recap"
+              aria-controls="arena-recent-recap"
               onClick={() => setExpanded((value) => !value)}
             >
               {expanded ? 'Hide recap' : 'View recap'}
             </button>
           </footer>
           {expanded && (
-            <div id="arena-yesterday-recap" className={styles.details}>
-              <h3>Yesterday’s recap</h3>
+            <div id="arena-recent-recap" className={styles.details}>
+              <h3>{period}’s recap</h3>
               <p className={styles.secondary}>
                 Percentages show the share of all {data.total.toLocaleString()} completed Arenas
                 that crowned each meme. All memes tied within the top three places are shown.
               </p>
-              {data.ownChampion && (
+              {championRank && data.ownChampion && (
                 <p className={styles.personal}>
-                  Your champion {data.ownChampion.tied ? 'tied for' : 'finished'} #
-                  {data.ownChampion.rank}.{' '}
+                  Your champion {championRank}.{' '}
                   <button
                     type="button"
                     className={styles.textLink}
@@ -226,7 +236,7 @@ export function ArenaYesterdayResults() {
             if (trigger.current?.isConnected) trigger.current.focus()
             else heading.current?.focus()
           }}
-          period="Yesterday · Final results"
+          period={`${period} · ${resultLabel}`}
           date={date}
           total={data.total}
           contentIsNA={data.contentIsNA}
@@ -236,7 +246,7 @@ export function ArenaYesterdayResults() {
   )
 }
 
-export function ArenaYesterdayPick({
+export function ArenaRecapPick({
   entry,
   total,
   contentIsNA = false,
